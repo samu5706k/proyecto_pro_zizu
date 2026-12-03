@@ -305,3 +305,549 @@ VALUES ('Limber', 'Jhon', '62591006', '77777777', 'limber@gmail.com', 'Administr
 
 INSERT INTO gimnasio_db.credenciales_admin (AdministradorId, PasswordHash, FechaCreacion)
 VALUES (1, 'AQAAAAIAAYagAAAAEBuHNdM23PGmtKWZemsVPI/yVlpffMZFdwMoQANaq0lfUv/eM5Mbrv6S6oG95+nznA==', current_timestamp());
+
+-- ==========================================
+-- DATOS DE DEMOSTRACION - GIMNASIO ZIZU
+-- ==========================================
+
+USE gimnasio_db;
+
+START TRANSACTION;
+
+-- ==========================================
+-- 1. REGISTRAR 60 CLIENTES
+-- ==========================================
+
+INSERT INTO gimnasio_db.clientes
+(
+    Nombre,
+    Apellido,
+    Ci,
+    Telefono,
+    Email,
+    Direccion,
+    FechaNacimiento,
+    FechaRegistro,
+    Activo
+)
+
+WITH RECURSIVE numeros AS
+(
+    SELECT 1 AS n
+
+    UNION ALL
+
+    SELECT n + 1
+    FROM numeros
+    WHERE n < 60
+)
+
+SELECT
+    ELT(1 + MOD(n - 1, 10),
+        'Carlos', 'Maria', 'Juan', 'Andrea',
+        'Luis', 'Daniela', 'Miguel', 'Sofia',
+        'Diego', 'Valeria'),
+
+    ELT(1 + FLOOR((n - 1) / 10),
+        'Mamani', 'Quispe', 'Flores',
+        'Vargas', 'Condori', 'Rojas'),
+
+    CONCAT('980100', LPAD(n, 2, '0')),
+
+    CONCAT('700100', LPAD(n, 2, '0')),
+
+    CONCAT('zizu.demo.cliente', n, '@example.invalid'),
+
+    ELT(1 + MOD(n, 6),
+        'Miraflores',
+        'Sopocachi',
+        'San Pedro',
+        'Villa Fatima',
+        'Calacoto',
+        'Zona Central'),
+
+    DATE_SUB(
+        CURRENT_DATE(),
+        INTERVAL (6574 + MOD(n * 173, 16000)) DAY
+    ),
+
+    DATE_SUB(
+        CURRENT_DATE(),
+        INTERVAL (
+            CASE
+                WHEN n <= 9 THEN
+                    MOD(n - 1, DAYOFMONTH(CURRENT_DATE()))
+                ELSE
+                    4 + MOD(n * 37, 350)
+            END
+        ) DAY
+    ),
+
+    CASE
+        WHEN MOD(n, 7) = 0 THEN 0
+        ELSE 1
+    END
+
+FROM numeros
+
+LEFT JOIN gimnasio_db.clientes c
+    ON c.Ci = CONCAT('980100', LPAD(n, 2, '0'))
+    OR c.Email =
+        CONCAT('zizu.demo.cliente', n, '@example.invalid')
+
+WHERE c.Id IS NULL;
+
+
+-- ==========================================
+-- 2. REGISTRAR 8 ENTRENADORES
+-- ==========================================
+
+INSERT INTO gimnasio_db.entrenadores
+(
+    Nombre,
+    Apellido,
+    Ci,
+    Telefono,
+    Email,
+    Especialidad,
+    FechaContratacion,
+    Salario,
+    Activo
+)
+
+WITH RECURSIVE numeros AS
+(
+    SELECT 1 AS n
+
+    UNION ALL
+
+    SELECT n + 1
+    FROM numeros
+    WHERE n < 8
+)
+
+SELECT
+    ELT(n,
+        'Roberto', 'Gabriela', 'Fernando',
+        'Camila', 'Adrian', 'Lucia',
+        'Marco', 'Elena'),
+
+    ELT(n,
+        'Vargas', 'Mamani', 'Flores',
+        'Rojas', 'Mendoza', 'Quispe',
+        'Condori', 'Aguilar'),
+
+    CONCAT('980200', LPAD(n, 2, '0')),
+
+    CONCAT('710200', LPAD(n, 2, '0')),
+
+    CONCAT(
+        'zizu.demo.entrenador',
+        n,
+        '@example.invalid'
+    ),
+
+    ELT(n,
+        'Musculacion',
+        'Cardio',
+        'Musculacion',
+        'Funcional',
+        'CrossFit',
+        'Yoga',
+        'Musculacion',
+        'Funcional'),
+
+    DATE_SUB(
+        CURRENT_DATE(),
+        INTERVAL (n * 85) DAY
+    ),
+
+    ELT(n,
+        2800, 2500, 3200, 2700,
+        3500, 2400, 3000, 2600),
+
+    CASE
+        WHEN n = 8 THEN 0
+        ELSE 1
+    END
+
+FROM numeros
+
+LEFT JOIN gimnasio_db.entrenadores e
+    ON e.Ci = CONCAT('980200', LPAD(n, 2, '0'))
+    OR e.Email =
+        CONCAT('zizu.demo.entrenador', n, '@example.invalid')
+
+WHERE e.Id IS NULL;
+
+
+-- ==========================================
+-- 3. REGISTRAR 12 PRODUCTOS
+-- ==========================================
+
+INSERT INTO gimnasio_db.productos
+(
+    Nombre,
+    Descripcion,
+    Categoria,
+    Precio,
+    Stock,
+    Activo
+)
+
+WITH RECURSIVE numeros AS
+(
+    SELECT 1 AS n
+
+    UNION ALL
+
+    SELECT n + 1
+    FROM numeros
+    WHERE n < 12
+),
+
+datos AS
+(
+    SELECT
+        ELT(n,
+            'Proteina Whey',
+            'Creatina Monohidratada',
+            'Botella deportiva',
+            'Guantes de gimnasio',
+            'Toalla deportiva',
+            'Shaker',
+            'Barra proteica',
+            'Banda elastica',
+            'Bebida hidratante',
+            'Mancuerna de 5 kg',
+            'Cuerda para saltar',
+            'Cinturon deportivo'
+        ) AS Nombre,
+
+        ELT(n,
+            'Suplementos',
+            'Suplementos',
+            'Accesorios',
+            'Accesorios',
+            'Accesorios',
+            'Accesorios',
+            'Alimentos',
+            'Equipamiento',
+            'Bebidas',
+            'Equipamiento',
+            'Equipamiento',
+            'Accesorios'
+        ) AS Categoria,
+
+        ELT(n,
+            350, 180, 45, 85,
+            35, 50, 15, 65,
+            12, 160, 55, 120
+        ) AS Precio,
+
+        ELT(n,
+            25, 18, 32, 12,
+            20, 15, 40, 5,
+            50, 8, 0, 3
+        ) AS Stock
+
+    FROM numeros
+)
+
+SELECT
+    d.Nombre,
+    'Producto de demostracion ZIZU',
+    d.Categoria,
+    d.Precio,
+    d.Stock,
+    1
+
+FROM datos d
+
+LEFT JOIN gimnasio_db.productos p
+    ON p.Nombre = d.Nombre
+
+WHERE p.Id IS NULL;
+
+
+-- ==========================================
+-- 4. REGISTRAR 60 MEMBRESIAS
+-- ==========================================
+
+INSERT INTO gimnasio_db.membresias
+(
+    ClienteId,
+    Plan,
+    FechaInicio,
+    FechaVencimiento,
+    Precio,
+    Activa
+)
+
+WITH datos AS
+(
+    SELECT
+        c.Id,
+        c.FechaRegistro,
+        CAST(RIGHT(c.Ci, 2) AS UNSIGNED) AS n
+
+    FROM gimnasio_db.clientes c
+
+    WHERE c.Ci REGEXP
+        '^980100(0[1-9]|[1-5][0-9]|60)$'
+
+    AND c.Email = CONCAT(
+        'zizu.demo.cliente',
+        CAST(RIGHT(c.Ci, 2) AS UNSIGNED),
+        '@example.invalid'
+    )
+),
+
+planes AS
+(
+    SELECT
+        d.*,
+
+        CASE
+            WHEN MOD(n, 10) < 5 THEN 'Mensual'
+            WHEN MOD(n, 10) < 8 THEN 'Trimestral'
+            WHEN MOD(n, 10) = 8 THEN 'Semestral'
+            ELSE 'Anual'
+        END AS Plan
+
+    FROM datos d
+)
+
+SELECT
+    d.Id,
+
+    d.Plan,
+
+    d.FechaRegistro,
+
+    CASE d.Plan
+
+        WHEN 'Mensual' THEN
+            DATE_ADD(
+                d.FechaRegistro,
+                INTERVAL 1 MONTH
+            )
+
+        WHEN 'Trimestral' THEN
+            DATE_ADD(
+                d.FechaRegistro,
+                INTERVAL 3 MONTH
+            )
+
+        WHEN 'Semestral' THEN
+            DATE_ADD(
+                d.FechaRegistro,
+                INTERVAL 6 MONTH
+            )
+
+        ELSE
+            DATE_ADD(
+                d.FechaRegistro,
+                INTERVAL 12 MONTH
+            )
+
+    END,
+
+    CASE d.Plan
+        WHEN 'Mensual' THEN 150
+        WHEN 'Trimestral' THEN 400
+        WHEN 'Semestral' THEN 750
+        ELSE 1300
+    END,
+
+    CASE
+        WHEN MOD(d.n, 11) = 0 THEN 0
+        ELSE 1
+    END
+
+FROM planes d
+
+WHERE NOT EXISTS
+(
+    SELECT 1
+    FROM gimnasio_db.membresias m
+    WHERE m.ClienteId = d.Id
+);
+
+
+-- ==========================================
+-- 5. REGISTRAR 60 PAGOS
+-- ==========================================
+
+INSERT INTO gimnasio_db.pagos
+(
+    MembresiaId,
+    FechaPago,
+    Monto,
+    Metodo,
+    Referencia
+)
+
+WITH datos AS
+(
+    SELECT
+        c.Id AS ClienteId,
+
+        CAST(
+            RIGHT(c.Ci, 2) AS UNSIGNED
+        ) AS n,
+
+        MIN(m.Id) AS MembresiaId
+
+    FROM gimnasio_db.clientes c
+
+    INNER JOIN gimnasio_db.membresias m
+        ON m.ClienteId = c.Id
+        AND m.FechaInicio = c.FechaRegistro
+
+    WHERE c.Ci REGEXP
+        '^980100(0[1-9]|[1-5][0-9]|60)$'
+
+    AND c.Email = CONCAT(
+        'zizu.demo.cliente',
+        CAST(RIGHT(c.Ci, 2) AS UNSIGNED),
+        '@example.invalid'
+    )
+
+    GROUP BY c.Id, c.Ci
+)
+
+SELECT
+    m.Id,
+
+    LEAST(
+        DATE_ADD(
+            m.FechaInicio,
+            INTERVAL (MOD(d.n, 5)) DAY
+        ),
+        CURRENT_DATE()
+    ),
+
+    CASE
+        WHEN MOD(d.n, 5) = 0 THEN
+            ROUND(m.Precio * 0.50, 2)
+
+        WHEN MOD(d.n, 7) = 0 THEN
+            ROUND(m.Precio * 0.75, 2)
+
+        ELSE
+            m.Precio
+    END,
+
+    CASE
+        WHEN MOD(d.n, 10) < 4 THEN 'QR'
+        WHEN MOD(d.n, 10) < 7 THEN 'Efectivo'
+        WHEN MOD(d.n, 10) < 9 THEN 'Transferencia'
+        ELSE 'Tarjeta'
+    END,
+
+    CONCAT(
+        'ZIZU-DEMO-PAGO-',
+        LPAD(d.n, 4, '0')
+    )
+
+FROM datos d
+
+INNER JOIN gimnasio_db.membresias m
+    ON m.Id = d.MembresiaId
+
+WHERE NOT EXISTS
+(
+    SELECT 1
+    FROM gimnasio_db.pagos p
+    WHERE p.MembresiaId = m.Id
+       OR p.Referencia = CONCAT(
+            'ZIZU-DEMO-PAGO-',
+            LPAD(d.n, 4, '0')
+       )
+);
+
+-- ==========================================
+-- GUARDAR LOS DATOS PERMANENTEMENTE
+-- ==========================================
+
+COMMIT;
+
+
+-- ==========================================
+-- 6. COMPROBAR LOS REGISTROS
+-- ==========================================
+
+SELECT 'Clientes' AS Tabla, COUNT(*) AS Total
+FROM gimnasio_db.clientes
+
+UNION ALL
+
+SELECT 'Entrenadores', COUNT(*)
+FROM gimnasio_db.entrenadores
+
+UNION ALL
+
+SELECT 'Productos', COUNT(*)
+FROM gimnasio_db.productos
+
+UNION ALL
+
+SELECT 'Membresias', COUNT(*)
+FROM gimnasio_db.membresias
+
+UNION ALL
+
+SELECT 'Pagos', COUNT(*)
+FROM gimnasio_db.pagos
+
+UNION ALL
+
+SELECT 'Administradores', COUNT(*)
+FROM gimnasio_db.administradores;
+
+
+-- ==========================================
+-- 7. COMPROBAR TRIGGERS
+-- ==========================================
+
+SHOW TRIGGERS FROM gimnasio_db;
+
+
+-- COMPROBAR ESTADISTICAS DE CLIENTES
+
+SELECT
+    FechaRegistro,
+    COUNT(*) AS NuevosClientes
+
+FROM gimnasio_db.estadisticas_clientes
+
+GROUP BY FechaRegistro
+
+ORDER BY FechaRegistro DESC;
+
+
+-- COMPROBAR ESTADISTICAS DE PAGOS
+
+SELECT *
+FROM gimnasio_db.estadisticas_pagos
+ORDER BY Fecha DESC;
+
+
+-- COMPROBAR QUE LOS INGRESOS COINCIDAN
+
+SELECT
+    'Pagos registrados' AS Origen,
+    COUNT(*) AS Cantidad,
+    COALESCE(SUM(Monto), 0) AS Total
+
+FROM gimnasio_db.pagos
+
+UNION ALL
+
+SELECT
+    'Estadisticas triggers',
+    COALESCE(SUM(CantidadPagos), 0),
+    COALESCE(SUM(TotalIngresos), 0)
+
+FROM gimnasio_db.estadisticas_pagos;
