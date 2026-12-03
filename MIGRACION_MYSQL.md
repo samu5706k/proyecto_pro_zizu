@@ -1,10 +1,10 @@
-# 🏋️ Sistema de Gestión de Gimnasio — Pro ZIZU
+#  Sistema de Gestión de Gimnasio — Pro ZIZU
 
 Sistema web desarrollado para facilitar la administración de un gimnasio, integrando la gestión de clientes, personal, membresías, pagos, inventario y análisis estadístico.
 
 Proyecto integrador de las asignaturas de Programación II, Base de Datos I y Probabilidad y Estadística.
 
-## 🚀 Tecnologías utilizadas
+##  Tecnologías utilizadas
 
 - C#
 - ASP.NET Core MVC (.NET 9)
@@ -19,7 +19,7 @@ Proyecto integrador de las asignaturas de Programación II, Base de Datos I y Pr
 - Aiven
 - Git y GitHub
 
-## 📋 Funcionalidades del sistema
+##  Funcionalidades del sistema
 
 | Módulo | Descripción |
 |---|---|
@@ -33,7 +33,7 @@ Proyecto integrador de las asignaturas de Programación II, Base de Datos I y Pr
 | Auditoría | Historial de actividades realizadas por los administradores. |
 | Seguridad | Autenticación, cambio de contraseña y control de sesiones. |
 
-## 🔐 Niveles de acceso
+##  Niveles de acceso
 
 El sistema cuenta con tres niveles de administración.
 
@@ -58,7 +58,7 @@ El sistema cuenta con tres niveles de administración.
 
 Las eliminaciones están sujetas a las restricciones de integridad de la base de datos.
 
-## 📊 Estadísticas
+##  Estadísticas
 
 El sistema cuenta con un panel estadístico interactivo que permite visualizar:
 
@@ -78,7 +78,7 @@ Las gráficas se generan mediante Chart.js utilizando los datos obtenidos de MyS
 
 Los filtros permiten consultar diferentes periodos de tiempo. La distribución de Poisson permite estimar la probabilidad de nuevas inscripciones a partir del promedio histórico diario.
 
-## ⚡ Triggers de MySQL
+##  Triggers de MySQL
 
 El sistema utiliza cuatro triggers para mantener automáticamente la información estadística.
 
@@ -91,7 +91,7 @@ El sistema utiliza cuatro triggers para mantener automáticamente la informació
 
 Estos triggers permiten mantener actualizadas las tablas estadísticas sin necesidad de ejecutarlos manualmente desde C#.
 
-## 🗄️ Base de datos
+##  Base de datos
 
 Nombre de la base de datos:
 
@@ -120,7 +120,7 @@ Nombre de la base de datos:
 
 Las tablas estadísticas se mantienen mediante triggers. La auditoría conserva el historial de actividades aunque se elimine una cuenta de administrador.
 
-## 💻 Requisitos
+##  Requisitos
 
 Para ejecutar el proyecto se necesita:
 
@@ -131,7 +131,7 @@ Para ejecutar el proyecto se necesita:
 - DBCode u otro cliente compatible con MySQL.
 - Conexión a Internet para cargar Chart.js y Bootstrap Icons desde CDN.
 
-## ⚙️ Instalación y ejecución
+##  Instalación y ejecución
 
 ### 1. Clonar el repositorio
 
@@ -195,7 +195,7 @@ http://localhost:5211
 
 Mantener la terminal abierta mientras se utiliza el sistema.
 
-## 🔑 Inicio de sesión y seguridad
+##  Inicio de sesión y seguridad
 
 Para ingresar al sistema se necesita una cuenta de administrador activa con sus credenciales registradas.
 
@@ -216,7 +216,7 @@ El sistema incluye:
 
 No publicar contraseñas, credenciales de conexión ni hashes de cuentas en GitHub.
 
-## 📝 Auditoría
+##  Auditoría
 
 La ventana de auditoría está disponible exclusivamente para administradores con acceso completo.
 
@@ -233,7 +233,7 @@ Se registran operaciones de creación, modificación, eliminación, cambios de e
 
 Las actividades realizadas directamente desde MySQL no se registran en esta ventana.
 
-## 📁 Estructura del proyecto
+##  Estructura del proyecto
 
 ```text
 proyecto_pro_zizu/
@@ -251,7 +251,7 @@ proyecto_pro_zizu/
 └── README.md
 ```
 
-## 🎓 Integración académica
+##  Integración académica
 
 ### Programación II
 
@@ -265,7 +265,7 @@ Diseño de tablas, relaciones, restricciones de integridad, consultas SQL, trigg
 
 Análisis de datos mediante gráficas, porcentajes, frecuencias, tendencias, comparaciones y distribución de Poisson.
 
-## 👨‍💻 Proyecto académico
+##  Proyecto académico
 
 Sistema de Gestión de Gimnasio — Pro ZIZU
 
