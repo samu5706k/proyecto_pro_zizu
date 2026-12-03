@@ -31,7 +31,7 @@ Abrir la carpeta del proyecto en Visual Studio Code.
 Para conectarse a la base de datos en Aiven, ejecutar:
 
 ```powershell
-dotnet user-secrets set "ConnectionStrings:Gimnasio" "Server=HOST;Port=PUERTO;Database=gimnasio_db;User ID=USUARIO;Password=CONTRASEÑA;SslMode=Required;"
+dotnet user-secrets set "ConnectionStrings:Gimnasio" "Server=mysql-3efca537-jhonlimberpc-bdef.k.aivencloud.com;Port=11038;Database=gimnasio_db;User ID=avnadmin;Password=AVNS_zQNsYwxX9TZ_UVtXRlZ;SslMode=None;"
 ```
 
 Reemplazar los valores con las credenciales proporcionadas por el responsable del proyecto.
