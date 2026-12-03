@@ -1,178 +1,274 @@
-# Sistema de Gestión de Gimnasio — Proyecto Sizu
+# 🏋️ Sistema de Gestión de Gimnasio — Pro ZIZU
 
-Sistema web desarrollado en **ASP.NET Core 9.0 (C#)** y conectado a una base de datos **MariaDB/MySQL**.
+Sistema web desarrollado para facilitar la administración de un gimnasio, integrando la gestión de clientes, personal, membresías, pagos, inventario y análisis estadístico.
 
-Permite administrar clientes, entrenadores, administradores, productos, membresías y pagos desde una interfaz web.
+Proyecto integrador de las asignaturas de Programación II, Base de Datos I y Probabilidad y Estadística.
 
-## 1. Funcionalidades del sistema
+## 🚀 Tecnologías utilizadas
 
-- **Login:** inicio y cierre de sesión para administradores.
-- **Clientes / Socios:** registrar, consultar, buscar, editar y eliminar clientes.
-- **Entrenadores:** administración de entrenadores del gimnasio.
-- **Administradores:** gestión de administradores y credenciales de acceso.
-- **Productos:** registro, búsqueda y control de productos e inventario.
-- **Membresías:** asignación de planes a clientes, control de fechas y vencimientos.
-- **Pagos:** registro de pagos de membresías, métodos de pago y consulta de saldos pendientes.
+- C#
+- ASP.NET Core MVC (.NET 9)
+- MySQL / MariaDB
+- MySqlConnector
+- Bootstrap
+- Bootstrap Icons
+- Chart.js
+- HTML, CSS y JavaScript
+- Visual Studio Code
+- DBCode
+- Aiven
+- Git y GitHub
 
-## 2. Requisitos
+## 📋 Funcionalidades del sistema
 
-Para ejecutar el proyecto necesitas:
+| Módulo | Descripción |
+|---|---|
+| Clientes | Registro, búsqueda, modificación y eliminación de socios. |
+| Entrenadores | Administración del personal y sus especialidades. |
+| Administradores | Gestión de cuentas, permisos y niveles de acceso. |
+| Productos | Control de productos, precios, categorías y stock. |
+| Membresías | Gestión de planes, vigencia y vencimientos. |
+| Pagos | Registro de ingresos, métodos de pago y saldos pendientes. |
+| Estadísticas | Panel interactivo con indicadores, gráficas y filtros. |
+| Auditoría | Historial de actividades realizadas por los administradores. |
+| Seguridad | Autenticación, cambio de contraseña y control de sesiones. |
 
-- [.NET SDK 9](https://dotnet.microsoft.com/download/dotnet/9.0)
-- [Visual Studio Code](https://code.visualstudio.com/)
-- [XAMPP](https://www.apachefriends.org/) con MariaDB/MySQL
-- Git para clonar el repositorio
+## 🔐 Niveles de acceso
 
-## 3. Instalación del proyecto
+El sistema cuenta con tres niveles de administración.
 
-### Paso 1. Clonar el repositorio
+| Permisos | Limitado | Medio | Completo |
+|---|:---:|:---:|:---:|
+| Registrar y eliminar clientes | ✅ | ✅ | ✅ |
+| Modificar clientes | ❌ | ✅ | ✅ |
+| Consultar entrenadores | ✅ | ✅ | ✅ |
+| Registrar y editar entrenadores | ❌ | ✅ | ✅ |
+| Eliminar entrenadores | ❌ | ❌ | ✅ |
+| Gestionar membresías | ✅ | ✅ | ✅ |
+| Registrar pagos | ✅ | ✅ | ✅ |
+| Modificar pagos | ❌ | ✅ | ✅ |
+| Eliminar pagos | ❌ | ❌ | ✅ |
+| Registrar y editar productos | ❌ | ✅ | ✅ |
+| Eliminar productos | ❌ | ❌ | ✅ |
+| Consultar estadísticas generales | ✅ | ✅ | ✅ |
+| Consultar estadísticas económicas detalladas | ❌ | ✅ | ✅ |
+| Gestionar administradores | ❌ | ❌ | ✅ |
+| Consultar auditoría | ❌ | ❌ | ✅ |
+| Cambiar su propia contraseña | ✅ | ✅ | ✅ |
 
-Abrir una terminal y ejecutar:
+Las eliminaciones están sujetas a las restricciones de integridad de la base de datos.
 
-`git clone https://github.com/samu5706k/proyecto_pro_zizu.git`
+## 📊 Estadísticas
 
-Entrar a la carpeta:
+El sistema cuenta con un panel estadístico interactivo que permite visualizar:
 
-`cd proyecto_pro_zizu`
+- Crecimiento mensual de clientes.
+- Distribución de edades.
+- Clientes activos e inactivos.
+- Ingresos diarios y mensuales.
+- Comparaciones entre periodos.
+- Métodos de pago.
+- Membresías vigentes, vencidas y próximas a vencer.
+- Especialidades de entrenadores.
+- Estado del inventario.
+- Distribución de Poisson.
+- Estadísticas administrativas y de auditoría.
 
-Abrir el proyecto en Visual Studio Code:
+Las gráficas se generan mediante Chart.js utilizando los datos obtenidos de MySQL.
 
-`code .`
+Los filtros permiten consultar diferentes periodos de tiempo. La distribución de Poisson permite estimar la probabilidad de nuevas inscripciones a partir del promedio histórico diario.
 
-### Paso 2. Iniciar MariaDB/MySQL
+## ⚡ Triggers de MySQL
 
-1. Abrir XAMPP Control Panel.
-2. Iniciar el servicio MySQL.
-3. Verificar que esté funcionando, normalmente en el puerto `3306`.
+El sistema utiliza cuatro triggers para mantener automáticamente la información estadística.
 
-No es necesario iniciar Apache para ejecutar la aplicación ASP.NET Core.
+| Trigger | Evento | Función |
+|---|---|---|
+| tr_pago_insertar | AFTER INSERT | Actualiza los ingresos al registrar un pago. |
+| tr_pago_actualizar | AFTER UPDATE | Actualiza los montos y fechas de los pagos modificados. |
+| tr_pago_eliminar | AFTER DELETE | Descuenta los pagos eliminados. |
+| tr_cliente_insertar | AFTER INSERT | Registra las nuevas inscripciones de clientes. |
 
-### Paso 3. Configurar la base de datos
+Estos triggers permiten mantener actualizadas las tablas estadísticas sin necesidad de ejecutarlos manualmente desde C#.
 
-La base de datos del proyecto se llama:
+## 🗄️ Base de datos
 
-**`gimnasio_db`**
+Nombre de la base de datos:
 
-Para una instalación nueva:
+`gimnasio_db`
 
-1. Revisar `base.sql` y eliminar las sentencias `INSERT` de demostración que incluyen un administrador y un hash de contraseña antes de distribuirlo.
-2. Importar **una sola vez** el archivo `base.sql` incluido en el proyecto para crear las siete tablas.
-3. Comprobar que se hayan creado las tablas.
-
-**Nota:** este ZIP no contiene carpeta `Migraciones`: las siete tablas ya están definidas en `base.sql`. No ejecutes `base.sql` otra vez si ya tienes datos en `gimnasio_db`.
-
-**Tablas del sistema:**
+### Tablas
 
 | Tabla | Descripción |
 |---|---|
-| `administradores` | Datos de los administradores |
-| `credenciales_admin` | Contraseñas protegidas de administradores |
-| `clientes` | Información de clientes y socios |
-| `entrenadores` | Información de entrenadores |
-| `productos` | Inventario de productos |
-| `membresias` | Planes asignados a los socios |
-| `pagos` | Pagos registrados de membresías |
+| administradores | Información de administradores. |
+| credenciales_admin | Hashes de contraseñas y control de sesiones. |
+| clientes | Información de socios. |
+| entrenadores | Información del personal. |
+| productos | Inventario del gimnasio. |
+| membresias | Planes asignados a clientes. |
+| pagos | Registros de pagos. |
+| auditoria | Historial de actividades del sistema. |
+| estadisticas_clientes | Historial de inscripciones. |
+| estadisticas_pagos | Resumen diario de ingresos y cantidad de pagos. |
 
-**Importante:** si la base de datos ya contiene información, no se debe importar nuevamente `base.sql` sin revisar antes su contenido. Las migraciones deben aplicarse únicamente cuando corresponda.
+### Relaciones principales
 
-### Paso 4. Configurar la conexión
+- Administradores — Credenciales: uno a cero o uno.
+- Clientes — Membresías: uno a muchos.
+- Membresías — Pagos: uno a muchos.
 
-Abrir una terminal dentro de la carpeta que contiene `gimnasio.csproj`.
+Las tablas estadísticas se mantienen mediante triggers. La auditoría conserva el historial de actividades aunque se elimine una cuenta de administrador.
 
-Si el proyecto todavía no tiene configurado User Secrets, ejecutar:
+## 💻 Requisitos
 
-`dotnet user-secrets init`
+Para ejecutar el proyecto se necesita:
 
-Después configurar la conexión:
+- SDK de .NET 9.
+- Visual Studio Code.
+- Git.
+- MySQL local mediante XAMPP o una conexión MySQL en Aiven.
+- DBCode u otro cliente compatible con MySQL.
+- Conexión a Internet para cargar Chart.js y Bootstrap Icons desde CDN.
 
-`dotnet user-secrets set "ConnectionStrings:Gimnasio" "Server=127.0.0.1;Port=3306;Database=gimnasio_db;User ID=root;Password=;SslMode=None;"`
+## ⚙️ Instalación y ejecución
 
-Esta configuración corresponde a XAMPP local con usuario `root`, sin contraseña y puerto `3306`.
+### 1. Clonar el repositorio
 
-Si la instalación utiliza otra contraseña o puerto, será necesario ajustar esos datos.
+```powershell
+git clone https://github.com/samu5706k/proyecto_pro_zizu.git
+cd proyecto_pro_zizu
+code .
+```
 
-La contraseña de la base de datos no debe almacenarse directamente en los archivos compartidos en GitHub.
+### 2. Configurar la base de datos
 
-### Paso 5. Restaurar dependencias
+Para una instalación nueva, revisar y ejecutar el archivo `base.sql` desde DBCode.
 
-Ejecutar:
+Si se utiliza XAMPP, iniciar únicamente el servicio MySQL. No es necesario iniciar Apache.
 
-`dotnet restore`
+Si se utiliza Aiven, conectarse al servidor MySQL proporcionado.
 
-### Paso 6. Compilar el proyecto
+Si la base de datos ya existe, aplicar solamente las actualizaciones SQL pendientes, sin volver a ejecutar todo el archivo.
 
-Ejecutar:
+### 3. Configurar la conexión
 
-`dotnet build`
+Abrir la terminal dentro de la carpeta que contiene `gimnasio.csproj`.
 
-### Paso 7. Ejecutar la aplicación
+#### Conexión local con XAMPP
 
-Ejecutar:
+```powershell
+dotnet user-secrets set "ConnectionStrings:Gimnasio" "Server=127.0.0.1;Port=3306;Database=gimnasio_db;User ID=root;Password=;SslMode=None;"
+```
 
-`dotnet run --launch-profile http`
+#### Conexión en la nube con Aiven
 
-Abrir la dirección que aparezca en la terminal. En la configuración actual del proyecto:
+```powershell
+dotnet user-secrets set "ConnectionStrings:Gimnasio" "Server=TU_HOST;Port=TU_PUERTO;Database=gimnasio_db;User ID=TU_USUARIO;Password=TU_CONTRASENA;SslMode=Required;"
+```
 
-**http://localhost:5211**
+Reemplazar los valores según las credenciales del servidor.
 
-El puerto puede variar según la configuración de cada computadora.
+El proyecto ya cuenta con UserSecretsId, por lo que no es necesario inicializar nuevamente User Secrets.
 
-## 4. Inicio de sesión
+### 4. Restaurar dependencias
 
-El sistema cuenta con autenticación de administradores.
+```powershell
+dotnet restore
+```
 
-Para ingresar se necesita:
+### 5. Compilar el proyecto
 
-- Correo electrónico de un administrador registrado y activo.
-- Contraseña previamente configurada para ese administrador.
+```powershell
+dotnet build
+```
 
-Las contraseñas se almacenan mediante hashes, no en texto plano.
+### 6. Ejecutar la aplicación
 
-**Primera instalación:** se debe configurar de forma segura la contraseña de un administrador inicial antes de poder iniciar sesión. Crear un registro en la tabla `administradores` no es suficiente: también necesita sus credenciales correspondientes.
+```powershell
+dotnet run 
+```
 
-Una vez iniciado el sistema, los administradores autorizados podrán registrar nuevos administradores con contraseña desde el formulario correspondiente.
+Abrir en el navegador:
 
-## 5. Módulos del sistema
+http://localhost:5211
 
-**Clientes / Socios:** administración de personas registradas en el gimnasio.
+Mantener la terminal abierta mientras se utiliza el sistema.
 
-**Entrenadores:** registro y gestión de los entrenadores.
+## 🔑 Inicio de sesión y seguridad
 
-**Administradores:** administración de usuarios, accesos y credenciales.
+Para ingresar al sistema se necesita una cuenta de administrador activa con sus credenciales registradas.
 
-**Productos:** gestión de inventario, precios y cantidades disponibles.
+En una instalación nueva, el responsable del sistema debe preparar una cuenta inicial de acceso completo y generar su hash mediante PasswordHasher de ASP.NET Core.
 
-**Membresías:** asignación de planes a clientes, fechas de inicio, vencimiento, precios y estados.
+El sistema incluye:
 
-**Pagos:** registro de pagos completos o parciales, historial de pagos y consulta de saldos.
+- Autenticación mediante cookies.
+- Contraseñas protegidas mediante hashes.
+- Mostrar y ocultar contraseña.
+- Cambio de contraseña.
+- Control de acceso por niveles.
+- Validación de sesiones.
+- Invalidación de sesiones al cambiar la contraseña.
+- Protección de rutas privadas.
+- Protección contra eliminación o desactivación de la propia cuenta.
+- Validación de CI y correos duplicados en clientes.
 
-## 6. Tecnologías utilizadas
+No publicar contraseñas, credenciales de conexión ni hashes de cuentas en GitHub.
 
-- C#
-- ASP.NET Core MVC
-- .NET 9
-- MariaDB/MySQL
-- MySqlConnector
-- HTML, CSS y Bootstrap
-- Visual Studio Code
-- Git y GitHub
+## 📝 Auditoría
 
-## 7. Consideraciones importantes
+La ventana de auditoría está disponible exclusivamente para administradores con acceso completo.
 
-Cada integrante del equipo debe configurar su propia conexión a MariaDB/MySQL.
+Permite consultar:
 
-La base de datos local de una computadora no se comparte automáticamente con las demás.
+- Administrador responsable.
+- Nivel de acceso.
+- Módulo afectado.
+- Tipo de operación.
+- Identificador del registro, cuando está disponible.
+- Fecha y hora de la actividad.
 
-Para compartir registros entre varias computadoras, se necesita un servidor de base de datos compartido y configurado de forma segura.
+Se registran operaciones de creación, modificación, eliminación, cambios de estado y cambios de contraseña realizados mediante la aplicación.
 
-`base.sql` contiene la estructura de las tablas, pero también dos `INSERT` de demostración (administrador y hash): retíralos antes de publicar el proyecto. No lo vuelvas a ejecutar sobre una base que ya contiene datos.
+Las actividades realizadas directamente desde MySQL no se registran en esta ventana.
 
-La versión `MySqlConnector 2.4.0` tiene una advertencia de seguridad `NU1902` conocida. El proyecto puede compilar, pero esta dependencia debe actualizarse antes de utilizar el sistema en producción.
+## 📁 Estructura del proyecto
 
-## 8. Repositorio
+```text
+proyecto_pro_zizu/
+├── Controllers/
+├── Models/
+├── Services/
+├── Views/
+├── wwwroot/
+├── Properties/
+├── base.sql
+├── Program.cs
+├── gimnasio.csproj
+├── appsettings.json
+├── .gitignore
+└── README.md
+```
 
-Código fuente:
+## 🎓 Integración académica
 
-https://github.com/samu5706k/proyecto_pro_zizu
+### Programación II
 
-**Proyecto académico desarrollado para la gestión de un gimnasio.**
+Desarrollo de una aplicación web mediante C#, ASP.NET Core MVC, programación orientada a objetos, repositorios, validaciones y control de acceso.
+
+### Base de Datos I
+
+Diseño de tablas, relaciones, restricciones de integridad, consultas SQL, triggers y almacenamiento de información en MySQL.
+
+### Probabilidad y Estadística
+
+Análisis de datos mediante gráficas, porcentajes, frecuencias, tendencias, comparaciones y distribución de Poisson.
+
+## 👨‍💻 Proyecto académico
+
+Sistema de Gestión de Gimnasio — Pro ZIZU
+
+Carrera: Ingeniería de Sistemas
+
+Desarrollado con fines académicos y demostrativos.
