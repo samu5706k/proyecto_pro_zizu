@@ -164,7 +164,7 @@ dotnet user-secrets set "ConnectionStrings:Gimnasio" "Server=127.0.0.1;Port=3306
 #### Conexión en la nube con Aiven
 
 ```powershell
-dotnet user-secrets set "ConnectionStrings:Gimnasio" "Server=TU_HOST;Port=TU_PUERTO;Database=gimnasio_db;User ID=TU_USUARIO;Password=TU_CONTRASENA;SslMode=Required;"
+dotnet user-secrets set "ConnectionStrings:Gimnasio" "Server=mysql-3efca537-jhonlimberpc-bdef.k.aivencloud.com;Port=11038;Database=gimnasio_db;User ID=avnadmin;Password=AVNS_zQNsYwxX9TZ_UVtXRlZ;SslMode=None;"
 ```
 
 Reemplazar los valores según las credenciales del servidor.
