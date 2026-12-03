@@ -152,12 +152,15 @@
                                         Ver
                                     </a>
 
+                                    @if (User.IsInRole("Medio") || User.IsInRole("Completo"))
+                                {
                                     <a asp-action="Edit"
-                                       asp-route-id="@c.Id"
-                                       class="btn btn-sm btn-primary">
-                                        <i class="bi bi-pencil-square"></i>
-                                        Editar
+                                        asp-route-id="@c.Id"
+                                        class="btn btn-sm btn-primary">
+                                            <i class="bi bi-pencil-square"></i>
+                                            Editar
                                     </a>
+                                }
 
                                     <a asp-action="Delete"
                                        asp-route-id="@c.Id"

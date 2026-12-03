@@ -8,14 +8,16 @@ namespace gimnasio.Controllers;
 
 [Authorize(Roles = "Administrador")]
 public class ClienteController : Controller
-{    private readonly ClienteRepositorio _repo;
+{
+    private readonly ClienteRepositorio _repo;
 
     public ClienteController(ClienteRepositorio repo)
     {
         _repo = repo;
     }
 
-    // READ: mostrar y buscar clientes
+    // MOSTRAR Y BUSCAR CLIENTES
+    // Permitido para todos los niveles
     public IActionResult Index(string? buscar)
     {
         var lista = string.IsNullOrWhiteSpace(buscar)
@@ -26,7 +28,8 @@ public class ClienteController : Controller
         return View(lista);
     }
 
-    // READ: ver un cliente
+    // VER DETALLES DEL CLIENTE
+    // Permitido para todos los niveles
     public IActionResult Details(int id)
     {
         var cliente = _repo.ObtenerPorId(id);
@@ -37,13 +40,15 @@ public class ClienteController : Controller
         return View(cliente);
     }
 
-    // CREATE: mostrar formulario
+    // MOSTRAR FORMULARIO DE REGISTRO
+    // Permitido para todos los niveles
     public IActionResult Create()
     {
         return View(new Cliente());
     }
 
-    // CREATE: guardar cliente
+    // GUARDAR NUEVO CLIENTE
+    // Permitido para todos los niveles
     [HttpPost]
     [ValidateAntiForgeryToken]
     public IActionResult Create(Cliente cliente)
@@ -69,7 +74,9 @@ public class ClienteController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    // UPDATE: mostrar formulario de edición
+    // MOSTRAR FORMULARIO DE EDICIÓN
+    // Solo nivel Medio y Completo
+    [Authorize(Roles = "Medio,Completo")]
     public IActionResult Edit(int id)
     {
         var cliente = _repo.ObtenerPorId(id);
@@ -80,7 +87,9 @@ public class ClienteController : Controller
         return View(cliente);
     }
 
-    // UPDATE: guardar cambios
+    // GUARDAR MODIFICACIONES DEL CLIENTE
+    // Solo nivel Medio y Completo
+    [Authorize(Roles = "Medio,Completo")]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public IActionResult Edit(int id, Cliente cliente)
@@ -110,7 +119,8 @@ public class ClienteController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    // DELETE: mostrar confirmación
+    // MOSTRAR CONFIRMACIÓN DE ELIMINACIÓN
+    // Permitido para todos los niveles
     public IActionResult Delete(int id)
     {
         var cliente = _repo.ObtenerPorId(id);
@@ -121,8 +131,8 @@ public class ClienteController : Controller
         return View(cliente);
     }
 
-    // DELETE: eliminar definitivamente
-    
+    // ELIMINAR CLIENTE
+    // Permitido para todos los niveles
     [HttpPost]
     [ActionName("Delete")]
     [ValidateAntiForgeryToken]
@@ -131,7 +141,7 @@ public class ClienteController : Controller
         var cliente = _repo.ObtenerPorId(id);
 
         if (cliente == null)
-        return NotFound();
+            return NotFound();
 
         try
         {
@@ -139,12 +149,13 @@ public class ClienteController : Controller
         }
         catch (MySqlException ex) when (ex.Number == 1451)
         {
-        TempData["Error"] =
-            "No se puede eliminar este cliente porque "
-            + "tiene membresías registradas. "
-            + "Puedes editarlo y marcarlo como inactivo.";
+            TempData["Error"] =
+                "No se puede eliminar este cliente porque "
+                + "tiene membresías registradas. "
+                + "Solicita a un administrador autorizado "
+                + "que lo marque como inactivo.";
 
-        return RedirectToAction(nameof(Index));
+            return RedirectToAction(nameof(Index));
         }
 
         TempData["Exito"] =

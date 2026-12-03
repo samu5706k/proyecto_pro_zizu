@@ -15,7 +15,8 @@ public class ProductosController : Controller
         _repo = repo;
     }
 
-    // LISTAR Y BUSCAR
+    // ===== LISTAR Y BUSCAR PRODUCTOS =====
+    // Todos los niveles
     public IActionResult Index(string? buscar)
     {
         var lista = string.IsNullOrWhiteSpace(buscar)
@@ -27,7 +28,8 @@ public class ProductosController : Controller
         return View(lista);
     }
 
-    // MOSTRAR DETALLES
+    // ===== MOSTRAR DETALLES =====
+    // Todos los niveles
     public IActionResult Details(int id)
     {
         var producto = _repo.ObtenerPorId(id);
@@ -38,14 +40,17 @@ public class ProductosController : Controller
         return View(producto);
     }
 
-    // MOSTRAR REGISTRO
+    // ===== MOSTRAR FORMULARIO DE REGISTRO =====
+    // Solo Medio y Completo
+    [Authorize(Roles = "Medio,Completo")]
     [HttpGet]
     public IActionResult Create()
     {
         return View(new Producto());
     }
 
-    // GUARDAR PRODUCTO
+    // ===== GUARDAR NUEVO PRODUCTO =====
+    [Authorize(Roles = "Medio,Completo")]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public IActionResult Create(Producto producto)
@@ -67,7 +72,9 @@ public class ProductosController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    // MOSTRAR EDICIÓN
+    // ===== MOSTRAR FORMULARIO DE EDICION =====
+    // Solo Medio y Completo
+    [Authorize(Roles = "Medio,Completo")]
     [HttpGet]
     public IActionResult Edit(int id)
     {
@@ -79,7 +86,8 @@ public class ProductosController : Controller
         return View(producto);
     }
 
-    // GUARDAR CAMBIOS
+    // ===== GUARDAR MODIFICACIONES =====
+    [Authorize(Roles = "Medio,Completo")]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public IActionResult Edit(int id, Producto producto)
@@ -105,7 +113,9 @@ public class ProductosController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    // MOSTRAR CONFIRMACIÓN
+    // ===== MOSTRAR CONFIRMACION DE ELIMINACION =====
+    // Solo acceso Completo
+    [Authorize(Roles = "Completo")]
     [HttpGet]
     public IActionResult Delete(int id)
     {
@@ -117,7 +127,9 @@ public class ProductosController : Controller
         return View(producto);
     }
 
-    // ELIMINAR PRODUCTO
+    // ===== ELIMINAR PRODUCTO =====
+    // Solo acceso Completo
+    [Authorize(Roles = "Completo")]
     [HttpPost]
     [ActionName("Delete")]
     [ValidateAntiForgeryToken]

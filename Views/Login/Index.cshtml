@@ -9,6 +9,7 @@
         <div class="col-md-5">
 
             <div class="card shadow">
+
                 <div class="card-header bg-dark text-white text-center">
                     <h3>Proyecto Sizu</h3>
                     <p class="mb-0">Inicio de sesión</p>
@@ -23,9 +24,13 @@
                         @Html.AntiForgeryToken()
 
                         <div asp-validation-summary="ModelOnly"
-                             class="text-danger mb-3"></div>
+                             class="text-danger mb-3">
+                        </div>
+
+                        <!-- CORREO ELECTRONICO -->
 
                         <div class="mb-3">
+
                             <label asp-for="Email"
                                    class="form-label">
                                 Correo electrónico
@@ -37,27 +42,57 @@
                                    placeholder="Ingrese su correo" />
 
                             <span asp-validation-for="Email"
-                                  class="text-danger"></span>
+                                  class="text-danger">
+                            </span>
+
                         </div>
 
+                        <!-- CONTRASEÑA -->
+
                         <div class="mb-3">
+
                             <label asp-for="Password"
                                    class="form-label">
                                 Contraseña
                             </label>
 
-                            <input asp-for="Password"
-                                   class="form-control"
-                                   autocomplete="current-password"
-                                   placeholder="Ingrese su contraseña" />
+                            <div class="input-group">
+
+                                <input asp-for="Password"
+                                       type="password"
+                                       id="passwordInput"
+                                       class="form-control"
+                                       autocomplete="current-password"
+                                       placeholder="Ingrese su contraseña" />
+
+                                <button type="button"
+                                        class="btn btn-outline-secondary"
+                                        id="togglePassword"
+                                        title="Mostrar contraseña"
+                                        aria-label="Mostrar contraseña"
+                                        aria-controls="passwordInput">
+
+                                    <i class="bi bi-eye"
+                                       id="passwordIcon"
+                                       aria-hidden="true"></i>
+
+                                </button>
+
+                            </div>
 
                             <span asp-validation-for="Password"
-                                  class="text-danger"></span>
+                                  class="text-danger">
+                            </span>
+
                         </div>
+
+                        <!-- BOTON INICIAR SESION -->
 
                         <button type="submit"
                                 class="btn btn-primary w-100">
+
                             Iniciar sesión
+
                         </button>
 
                     </form>
@@ -70,5 +105,52 @@
 </div>
 
 @section Scripts {
+
     <partial name="_ValidationScriptsPartial" />
+
+    <script>
+
+        const passwordInput =
+            document.getElementById("passwordInput");
+
+        const togglePassword =
+            document.getElementById("togglePassword");
+
+        const passwordIcon =
+            document.getElementById("passwordIcon");
+
+        togglePassword.addEventListener("click", function () {
+
+            const estaOculta =
+                passwordInput.type === "password";
+
+            if (estaOculta) {
+
+                passwordInput.type = "text";
+
+                passwordIcon.classList.remove("bi-eye");
+                passwordIcon.classList.add("bi-eye-slash");
+
+                togglePassword.title = "Ocultar contraseña";
+
+                togglePassword.setAttribute(
+                    "aria-label", "Ocultar contraseña");
+
+            } else {
+
+                passwordInput.type = "password";
+
+                passwordIcon.classList.remove("bi-eye-slash");
+                passwordIcon.classList.add("bi-eye");
+
+                togglePassword.title = "Mostrar contraseña";
+
+                togglePassword.setAttribute(
+                    "aria-label", "Mostrar contraseña");
+
+            }
+
+        });
+
+    </script>
 }

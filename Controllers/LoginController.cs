@@ -30,15 +30,20 @@ public class LoginController : Controller
     [HttpPost]
     [AllowAnonymous]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Index(LoginViewModel modelo)
+    public async Task<IActionResult> Index(
+        LoginViewModel modelo)
     {
         if (!ModelState.IsValid)
             return View(modelo);
 
         var admin = _repositorio.Validar(
-            modelo.Email, modelo.Password);
+            modelo.Email,
+            modelo.Password,
+            out int versionSesion);
 
-        if (admin == null)
+        if (admin == null ||
+            admin.NivelAcceso is not
+                ("Limitado" or "Medio" or "Completo"))
         {
             ModelState.AddModelError(
                 "", "Correo o contraseña incorrectos.");
@@ -48,10 +53,23 @@ public class LoginController : Controller
 
         var claims = new List<Claim>
         {
-            new(ClaimTypes.NameIdentifier, admin.Id.ToString()),
-            new(ClaimTypes.Name, admin.NombreCompleto),
-            new(ClaimTypes.Email, admin.Email),
-            new(ClaimTypes.Role, "Administrador")
+            new(ClaimTypes.NameIdentifier,
+                admin.Id.ToString()),
+
+            new(ClaimTypes.Name,
+                admin.NombreCompleto),
+
+            new(ClaimTypes.Email,
+                admin.Email),
+
+            new(ClaimTypes.Role,
+                "Administrador"),
+
+            new(ClaimTypes.Role,
+                admin.NivelAcceso),
+
+            new("VersionSesion",
+                versionSesion.ToString())
         };
 
         var identidad = new ClaimsIdentity(
@@ -66,6 +84,20 @@ public class LoginController : Controller
 
         return RedirectToAction("Index", "Home");
     }
+
+    // ACCESO DENEGADO
+
+    [HttpGet]
+    [Authorize(Roles = "Administrador")]
+    public IActionResult AccesoDenegado()
+    {
+        Response.StatusCode =
+            StatusCodes.Status403Forbidden;
+
+        return View();
+    }
+
+    // CERRAR SESION
 
     [HttpPost]
     [Authorize]

@@ -1,4 +1,4 @@
-
+using System.Security.Claims;
 using gimnasio.Models;
 using gimnasio.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Identity;
 
 namespace gimnasio.Controllers;
 
-[Authorize(Roles = "Administrador")]
+[Authorize(Roles = "Completo")]
 public class AdministradoresController : Controller
 {
     private readonly AdministradorRepositorio _repo;
@@ -15,6 +15,26 @@ public class AdministradoresController : Controller
     public AdministradoresController(AdministradorRepositorio repo)
     {
         _repo = repo;
+    }
+
+    // COMPROBAR SI ES LA CUENTA ACTUAL
+    private bool EsMiCuenta(int id)
+    {
+        return int.TryParse(
+            User.FindFirstValue(ClaimTypes.NameIdentifier),
+            out var actual) && actual == id;
+    }
+
+    // VALIDAR NIVEL DE ACCESO
+    private void ValidarNivel(Administrador administrador)
+    {
+        if (administrador.NivelAcceso is not
+            ("Limitado" or "Medio" or "Completo"))
+        {
+            ModelState.AddModelError(
+                nameof(Administrador.NivelAcceso),
+                "Selecciona un nivel de acceso válido.");
+        }
     }
 
     // LISTAR ADMINISTRADORES
@@ -25,10 +45,11 @@ public class AdministradoresController : Controller
             : _repo.Buscar(buscar);
 
         ViewBag.Buscar = buscar;
+
         return View(lista);
     }
 
-    // MOSTRAR FORMULARIO DE REGISTRO
+    // FORMULARIO DE REGISTRO
     [HttpGet]
     public IActionResult Create()
     {
@@ -49,7 +70,8 @@ public class AdministradoresController : Controller
         administrador.Email =
             administrador.Email?.Trim() ?? string.Empty;
 
-        // Comprobar CI
+        ValidarNivel(administrador);
+
         if (_repo.ExisteCi(administrador.Ci))
         {
             ModelState.AddModelError(
@@ -57,7 +79,6 @@ public class AdministradoresController : Controller
                 "Ya existe un administrador con ese CI.");
         }
 
-        // Comprobar correo
         if (_repo.ExisteEmail(administrador.Email))
         {
             ModelState.AddModelError(
@@ -65,7 +86,6 @@ public class AdministradoresController : Controller
                 "Ya existe un administrador con ese correo.");
         }
 
-        // Validar contraseña
         if (string.IsNullOrEmpty(password) ||
             password.Length < 12)
         {
@@ -74,7 +94,6 @@ public class AdministradoresController : Controller
                 "La contraseña debe tener al menos 12 caracteres.");
         }
 
-        // Confirmar contraseña
         if (password != confirmarPassword)
         {
             ModelState.AddModelError(
@@ -85,23 +104,21 @@ public class AdministradoresController : Controller
         if (!ModelState.IsValid)
             return View(administrador);
 
-        // Generar hash seguro
         var hasher = new PasswordHasher<Administrador>();
 
         string hash = hasher.HashPassword(
             administrador,
             password!);
 
-        // Guardar administrador y credenciales
         _repo.AgregarConCredenciales(administrador, hash);
 
         TempData["Exito"] =
-            "Administrador registrado con contraseña correctamente.";
+            "Administrador registrado correctamente.";
 
         return RedirectToAction(nameof(Index));
     }
 
-    // MOSTRAR FORMULARIO DE EDICIÓN
+    // FORMULARIO DE EDICION
     [HttpGet]
     public IActionResult Edit(int id)
     {
@@ -113,22 +130,62 @@ public class AdministradoresController : Controller
         return View(administrador);
     }
 
-    // GUARDAR CAMBIOS DE ADMINISTRADOR
+    // GUARDAR MODIFICACIONES
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult Edit(int id, Administrador administrador)
+    public IActionResult Edit(
+        int id, Administrador administrador)
     {
         if (id != administrador.Id)
             return NotFound();
 
+        var anterior = _repo.ObtenerPorId(id);
+
+        if (anterior is null)
+            return NotFound();
+
+        ValidarNivel(administrador);
+
+        // PROTEGER LA PROPIA CUENTA
+        if (EsMiCuenta(id))
+        {
+            if (administrador.NivelAcceso != "Completo")
+            {
+                ModelState.AddModelError(
+                    nameof(Administrador.NivelAcceso),
+                    "No puedes reducir el nivel de tu propia cuenta.");
+            }
+
+            if (!administrador.Activo)
+            {
+                ModelState.AddModelError(
+                    nameof(Administrador.Activo),
+                    "No puedes desactivar tu propia cuenta.");
+            }
+        }
+
         administrador.Ci =
             administrador.Ci?.Trim() ?? string.Empty;
+
+        administrador.Email =
+            administrador.Email?.Trim() ?? string.Empty;
 
         if (_repo.ExisteCi(administrador.Ci, administrador.Id))
         {
             ModelState.AddModelError(
                 nameof(Administrador.Ci),
                 "Ya existe otro administrador con ese CI.");
+        }
+
+        if (!string.Equals(
+                anterior.Email,
+                administrador.Email,
+                StringComparison.OrdinalIgnoreCase)
+            && _repo.ExisteEmail(administrador.Email))
+        {
+            ModelState.AddModelError(
+                nameof(Administrador.Email),
+                "Ya existe otro administrador con ese correo.");
         }
 
         if (!ModelState.IsValid)
@@ -143,10 +200,18 @@ public class AdministradoresController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    // MOSTRAR CONFIRMACIÓN DE ELIMINACIÓN
+    // CONFIRMAR ELIMINACION
     [HttpGet]
     public IActionResult Delete(int id)
     {
+        if (EsMiCuenta(id))
+        {
+            TempData["Error"] =
+                "No puedes eliminar tu propia cuenta.";
+
+            return RedirectToAction(nameof(Index));
+        }
+
         var administrador = _repo.ObtenerPorId(id);
 
         if (administrador is null)
@@ -161,12 +226,21 @@ public class AdministradoresController : Controller
     [ValidateAntiForgeryToken]
     public IActionResult DeleteConfirmed(int id)
     {
+        if (EsMiCuenta(id))
+        {
+            TempData["Error"] =
+                "No puedes eliminar tu propia cuenta.";
+
+            return RedirectToAction(nameof(Index));
+        }
+
         var administrador = _repo.ObtenerPorId(id);
 
         if (administrador is null)
             return NotFound();
 
-        _repo.Eliminar(id);
+        if (!_repo.Eliminar(id))
+            return NotFound();
 
         TempData["Exito"] =
             "Administrador eliminado correctamente.";
@@ -174,17 +248,25 @@ public class AdministradoresController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    // MOSTRAR ACCESOS
+    // CONTROL DE ACCESOS
     public IActionResult Accesos()
     {
         return View(_repo.ObtenerTodos());
     }
 
-    // ACTIVAR O DESACTIVAR ADMINISTRADOR
+    // ACTIVAR O DESACTIVAR CUENTAS
     [HttpPost]
     [ValidateAntiForgeryToken]
     public IActionResult CambiarEstado(int id)
     {
+        if (EsMiCuenta(id))
+        {
+            TempData["Error"] =
+                "No puedes desactivar tu propia cuenta.";
+
+            return RedirectToAction(nameof(Accesos));
+        }
+
         var administrador = _repo.ObtenerPorId(id);
 
         if (administrador is null)
@@ -195,7 +277,7 @@ public class AdministradoresController : Controller
         _repo.Actualizar(administrador);
 
         TempData["Exito"] =
-            "Estado de acceso actualizado.";
+            "Estado de acceso actualizado correctamente.";
 
         return RedirectToAction(nameof(Accesos));
     }

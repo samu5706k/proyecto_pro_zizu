@@ -1,4 +1,3 @@
-
 @model Cliente
 
 @{
@@ -48,9 +47,17 @@
             </dd>
         </dl>
 
-        <a asp-action="Edit" asp-route-id="@Model.Id"
-           class="btn btn-primary">Editar</a>
+        @if (User.IsInRole("Medio") || User.IsInRole("Completo"))
+        {
+            <a asp-action="Edit"
+               asp-route-id="@Model.Id"
+               class="btn btn-primary">
+                Editar
+            </a>
+        }
 
-        <a asp-action="Index" class="btn btn-secondary">Volver</a>
+        <a asp-action="Index" class="btn btn-secondary">
+            Volver
+        </a>
     </div>
 </div>

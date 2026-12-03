@@ -1,4 +1,3 @@
-
 @model IEnumerable<gimnasio.Models.Producto>
 
 @{
@@ -7,29 +6,31 @@
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
+
     <h2>
         <i class="bi bi-box-seam"></i>
         Gestión de productos
     </h2>
 
-    <a asp-action="Create" class="btn btn-primary">
-        <i class="bi bi-plus-circle"></i>
-        Registrar producto
-    </a>
+    @if (User.IsInRole("Medio") || User.IsInRole("Completo"))
+    {
+        <a asp-action="Create" class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i>
+            Registrar producto
+        </a>
+    }
+
 </div>
 
 @if (TempData["Exito"] is string mensaje)
 {
-    <div class="alert alert-success">
-        @mensaje
-    </div>
+    <div class="alert alert-success">@mensaje</div>
 }
 
 <div class="card mb-4">
     <div class="card-body">
 
-        <form asp-action="Index" method="get"
-              class="d-flex gap-2">
+        <form asp-action="Index" method="get" class="d-flex gap-2">
 
             <input type="text"
                    name="buscar"
@@ -41,11 +42,12 @@
                 Buscar
             </button>
 
-            <a asp-action="Index"
-               class="btn btn-outline-secondary">
+            <a asp-action="Index" class="btn btn-outline-secondary">
                 Limpiar
             </a>
+
         </form>
+
     </div>
 </div>
 
@@ -122,17 +124,23 @@
                                         Ver
                                     </a>
 
-                                    <a asp-action="Edit"
-                                       asp-route-id="@p.Id"
-                                       class="btn btn-sm btn-primary">
-                                        Editar
-                                    </a>
+                                    @if (User.IsInRole("Medio") || User.IsInRole("Completo"))
+                                    {
+                                        <a asp-action="Edit"
+                                           asp-route-id="@p.Id"
+                                           class="btn btn-sm btn-primary">
+                                            Editar
+                                        </a>
+                                    }
 
-                                    <a asp-action="Delete"
-                                       asp-route-id="@p.Id"
-                                       class="btn btn-sm btn-danger">
-                                        Eliminar
-                                    </a>
+                                    @if (User.IsInRole("Completo"))
+                                    {
+                                        <a asp-action="Delete"
+                                           asp-route-id="@p.Id"
+                                           class="btn btn-sm btn-danger">
+                                            Eliminar
+                                        </a>
+                                    }
 
                                 </td>
                             </tr>

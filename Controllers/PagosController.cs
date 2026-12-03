@@ -1,4 +1,3 @@
-
 using gimnasio.Models;
 using gimnasio.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -46,6 +45,7 @@ public class PagosController : Controller
         return View(pago);
     }
 
+    // REGISTRAR PAGOS: TODOS
     [HttpGet]
     public IActionResult Create(int? membresiaId)
     {
@@ -77,6 +77,8 @@ public class PagosController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    // EDITAR PAGOS: MEDIO Y COMPLETO
+    [Authorize(Roles = "Medio,Completo")]
     [HttpGet]
     public IActionResult Edit(int id)
     {
@@ -89,6 +91,7 @@ public class PagosController : Controller
         return View(pago);
     }
 
+    [Authorize(Roles = "Medio,Completo")]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public IActionResult Edit(int id, Pago modelo)
@@ -115,6 +118,8 @@ public class PagosController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    // ELIMINAR PAGOS: SOLO COMPLETO
+    [Authorize(Roles = "Completo")]
     [HttpGet]
     public IActionResult Delete(int id)
     {
@@ -126,6 +131,7 @@ public class PagosController : Controller
         return View(pago);
     }
 
+    [Authorize(Roles = "Completo")]
     [HttpPost]
     [ActionName("Delete")]
     [ValidateAntiForgeryToken]
@@ -157,8 +163,6 @@ public class PagosController : Controller
         decimal disponible =
             membresia.Precio - membresia.TotalPagado;
 
-        // Si estamos editando, recuperar el importe
-        // del pago actual antes de calcular el saldo.
         if (pagoActualId.HasValue)
         {
             var anterior = _repo.ObtenerPorId(

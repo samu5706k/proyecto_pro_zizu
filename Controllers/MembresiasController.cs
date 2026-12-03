@@ -1,4 +1,3 @@
-
 using gimnasio.Models;
 using gimnasio.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -46,6 +45,7 @@ public class MembresiasController : Controller
         return View(membresia);
     }
 
+    // REGISTRAR MEMBRESIA: TODOS
     [HttpGet]
     public IActionResult Create()
     {
@@ -73,6 +73,7 @@ public class MembresiasController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    // MODIFICAR MEMBRESIA: TODOS
     [HttpGet]
     public IActionResult Edit(int id)
     {
@@ -128,6 +129,8 @@ public class MembresiasController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    // ELIMINAR: SOLO ACCESO COMPLETO
+    [Authorize(Roles = "Completo")]
     [HttpGet]
     public IActionResult Delete(int id)
     {
@@ -139,6 +142,7 @@ public class MembresiasController : Controller
         return View(membresia);
     }
 
+    [Authorize(Roles = "Completo")]
     [HttpPost]
     [ActionName("Delete")]
     [ValidateAntiForgeryToken]
