@@ -102,17 +102,18 @@ public class PagoRepositorio
     {
         using var cn = Abrir();
 
+        // Procedimiento almacenado: valida el saldo y registra
+        // el pago dentro de una transacción (ver procedimientos.sql)
+
         using var cmd = new MySqlCommand(@"
-            INSERT INTO pagos
-            (MembresiaId, FechaPago, Monto, Metodo, Referencia)
-            VALUES
-            (@MembresiaId, @FechaPago, @Monto, @Metodo, @Referencia)",
+            CALL sp_registrar_pago(
+                @MembresiaId, @FechaPago, @Monto,
+                @Metodo, @Referencia);",
             cn);
 
         Parametros(cmd, p);
-        cmd.ExecuteNonQuery();
 
-        p.Id = Convert.ToInt32(cmd.LastInsertedId);
+        p.Id = Convert.ToInt32(cmd.ExecuteScalar());
         return p;
     }
 

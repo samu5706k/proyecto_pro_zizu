@@ -9,19 +9,17 @@ namespace gimnasio.Controllers;
 [Authorize(Roles = "Administrador")]
 public class EstadisticasController : Controller
 {
-    private readonly ClienteRepositorio _clientes;
     private readonly string _conexion;
 
-    public EstadisticasController(
-        ClienteRepositorio clientes,
-        IConfiguration configuration)
+    public EstadisticasController(IConfiguration configuration)
     {
-        _clientes = clientes;
-
         _conexion = configuration.GetConnectionString("Gimnasio")
             ?? throw new InvalidOperationException(
                 "Falta la conexión Gimnasio.");
     }
+
+    // Todas las consultas estadísticas se realizan mediante
+    // procedimientos almacenados (ver procedimientos.sql).
 
     [HttpGet]
     public IActionResult Index(int k = 2)
@@ -32,16 +30,10 @@ public class EstadisticasController : Controller
         DateTime inicio = new DateTime(
             hoy.Year, hoy.Month, 1).AddMonths(-5);
 
-        var clientes = _clientes.ObtenerTodos();
-
         var modelo = new EstadisticasViewModel
         {
             Desde = inicio,
             Hasta = hoy,
-
-            TotalClientes = clientes.Count,
-
-            ClientesActivos = clientes.Count(c => c.Activo),
 
             PuedeVerIngresos =
                 User.IsInRole("Medio") ||
@@ -63,17 +55,29 @@ public class EstadisticasController : Controller
         using var cn = new MySqlConnection(_conexion);
         cn.Open();
 
-        // 2. Cantidad de inscripciones por mes
-        // Utilizamos la tabla alimentada por el trigger
-        using (var cmd = new MySqlCommand(@"
-            SELECT
-                YEAR(FechaRegistro) AS Anio,
-                MONTH(FechaRegistro) AS Mes,
-                COUNT(*) AS Cantidad
-            FROM estadisticas_clientes
-            WHERE FechaRegistro BETWEEN @Desde AND @Hasta
-            GROUP BY YEAR(FechaRegistro), MONTH(FechaRegistro)
-            ORDER BY Anio, Mes;", cn))
+        // 2. Total de clientes y clientes activos
+        // CALL sp_resumen_clientes()
+
+        using (var cmd = new MySqlCommand(
+            "CALL sp_resumen_clientes();", cn))
+        {
+            using var reader = cmd.ExecuteReader();
+
+            if (reader.Read())
+            {
+                modelo.TotalClientes =
+                    Convert.ToInt32(reader["Total"]);
+
+                modelo.ClientesActivos =
+                    Convert.ToInt32(reader["Activos"]);
+            }
+        }
+
+        // 3. Cantidad de inscripciones por mes
+        // CALL sp_inscripciones_mensuales(desde, hasta)
+
+        using (var cmd = new MySqlCommand(
+            "CALL sp_inscripciones_mensuales(@Desde, @Hasta);", cn))
         {
             cmd.Parameters.AddWithValue("@Desde", inicio);
             cmd.Parameters.AddWithValue("@Hasta", hoy);
@@ -92,26 +96,18 @@ public class EstadisticasController : Controller
             }
         }
 
-        // 3. Cantidad de pagos e ingresos mensuales
+        // 4. Cantidad de pagos e ingresos mensuales
         // Solo Medio y Completo pueden consultar los ingresos
+        // CALL sp_pagos_mensuales(desde, hasta, incluirIngresos)
 
-        string columnaIngresos = modelo.PuedeVerIngresos
-            ? ", SUM(TotalIngresos) AS Ingresos"
-            : "";
-
-        using (var cmd = new MySqlCommand($@"
-            SELECT
-                YEAR(Fecha) AS Anio,
-                MONTH(Fecha) AS Mes,
-                SUM(CantidadPagos) AS Cantidad
-                {columnaIngresos}
-            FROM estadisticas_pagos
-            WHERE Fecha BETWEEN @Desde AND @Hasta
-            GROUP BY YEAR(Fecha), MONTH(Fecha)
-            ORDER BY Anio, Mes;", cn))
+        using (var cmd = new MySqlCommand(
+            "CALL sp_pagos_mensuales(@Desde, @Hasta, @Incluir);", cn))
         {
             cmd.Parameters.AddWithValue("@Desde", inicio);
             cmd.Parameters.AddWithValue("@Hasta", hoy);
+
+            cmd.Parameters.AddWithValue(
+                "@Incluir", modelo.PuedeVerIngresos ? 1 : 0);
 
             using var reader = cmd.ExecuteReader();
 
@@ -134,16 +130,11 @@ public class EstadisticasController : Controller
 
         modelo.Ingresos = modelo.Meses.Sum(m => m.Ingresos);
 
-        // 4. Frecuencia absoluta de los métodos de pago
+        // 5. Frecuencia absoluta de los métodos de pago
+        // CALL sp_metodos_pago(desde, hasta)
 
-        using (var cmd = new MySqlCommand(@"
-            SELECT
-                Metodo,
-                COUNT(*) AS Cantidad
-            FROM pagos
-            WHERE FechaPago BETWEEN @Desde AND @Hasta
-            GROUP BY Metodo
-            ORDER BY Cantidad DESC, Metodo;", cn))
+        using (var cmd = new MySqlCommand(
+            "CALL sp_metodos_pago(@Desde, @Hasta);", cn))
         {
             cmd.Parameters.AddWithValue("@Desde", inicio);
             cmd.Parameters.AddWithValue("@Hasta", hoy);
@@ -171,30 +162,29 @@ public class EstadisticasController : Controller
                 : (double)metodo.Cantidad / totalMetodos;
         }
 
-        // 5. Distribución de Poisson
-        // Calcular el promedio diario de inscripciones
+        // 6. Distribución de Poisson
+        // CALL sp_poisson_parametros(desde, hasta)
+        // devuelve el inicio de la observación, los días
+        // observados y las inscripciones del periodo.
 
-        using (var cmd = new MySqlCommand(@"
-            SELECT MIN(FechaRegistro)
-            FROM estadisticas_clientes
-            WHERE FechaRegistro <= @Hasta;", cn))
+        using (var cmd = new MySqlCommand(
+            "CALL sp_poisson_parametros(@Desde, @Hasta);", cn))
         {
+            cmd.Parameters.AddWithValue("@Desde", inicio);
             cmd.Parameters.AddWithValue("@Hasta", hoy);
 
-            if (cmd.ExecuteScalar() is DateTime primera)
-            {
-                DateTime inicioObservacion =
-                    primera.Date > inicio
-                    ? primera.Date
-                    : inicio;
+            using var reader = cmd.ExecuteReader();
 
-                modelo.InicioPoisson = inicioObservacion;
+            if (reader.Read())
+            {
+                modelo.InicioPoisson =
+                    reader.GetDateTime("InicioObservacion");
 
                 modelo.DiasPoisson =
-                    (hoy - inicioObservacion).Days + 1;
+                    Convert.ToInt32(reader["Dias"]);
 
                 modelo.InscripcionesPoisson =
-                    modelo.Meses.Sum(m => m.Inscripciones);
+                    Convert.ToInt64(reader["Inscripciones"]);
 
                 // Lambda = inscripciones / días
 

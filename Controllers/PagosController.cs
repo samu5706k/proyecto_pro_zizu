@@ -2,6 +2,7 @@ using gimnasio.Models;
 using gimnasio.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using MySqlConnector;
 
 namespace gimnasio.Controllers;
 
@@ -69,7 +70,18 @@ public class PagosController : Controller
             return View(modelo);
         }
 
-        _repo.Agregar(modelo);
+        try
+        {
+            _repo.Agregar(modelo);
+        }
+        catch (MySqlException ex) when (ex.SqlState == "45000")
+        {
+            // Error de validación lanzado por sp_registrar_pago
+            ModelState.AddModelError(nameof(Pago.Monto), ex.Message);
+
+            CargarMembresias();
+            return View(modelo);
+        }
 
         TempData["Exito"] =
             "Pago registrado correctamente.";
