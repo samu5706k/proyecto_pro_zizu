@@ -1,28 +1,46 @@
-@using System.Text.Json
 @using System.Globalization
+@using System.Text.Json
 @model gimnasio.Models.EstadisticasViewModel
 
 @{
     ViewData["Title"] = "Estadísticas ZIZU";
 
-    var opcionesJson =
-        new JsonSerializerOptions(JsonSerializerDefaults.Web);
+    var cultura = CultureInfo.GetCultureInfo("es-BO");
 
-    var datosJson =
-        JsonSerializer.Serialize(Model.Secciones, opcionesJson);
+    long totalMetodos = Model.Metodos.Sum(m => m.Cantidad);
 
-    var periodos = new Dictionary<string, string>
+    // Convertimos los datos de C# a JSON
+    // para utilizarlos en las gráficas de JavaScript.
+
+    var datosJson = JsonSerializer.Serialize(new
     {
-        { "mes", "Este mes" },
-        { "anio", "Este año" },
-        { "12meses", "Últimos 12 meses" },
-        { "todo", "Todo el historial" },
-        { "personalizado", "Personalizado" }
-    };
+        meses = Model.Meses.Select(m =>
+            m.Fecha.ToString("MMM yyyy", cultura)),
 
-    string lambdaInicial =
-        (Model.LambdaPoisson ?? 3)
-        .ToString("R", CultureInfo.InvariantCulture);
+        inscripciones = Model.Meses.Select(m =>
+            m.Inscripciones),
+
+        ingresos = Model.PuedeVerIngresos
+            ? Model.Meses.Select(m => m.Ingresos).ToArray()
+            : Array.Empty<decimal>(),
+
+        metodos = Model.Metodos.Select(m => m.Metodo),
+
+        cantidades = Model.Metodos.Select(m => m.Cantidad),
+
+        estados = new[]
+        {
+            Model.ClientesActivos,
+            Model.ClientesInactivos
+        },
+
+        lambda = Model.LambdaPoisson,
+
+        k = Model.K
+    });
+
+    string Dinero(decimal valor) =>
+        "Bs " + valor.ToString("N2", cultura);
 }
 
 <style>
@@ -32,1640 +50,842 @@
     }
 
     .zizu-encabezado {
-        background: linear-gradient(
-            120deg, #14253d, #275a8e
-        );
+        background: linear-gradient(120deg, #14253d, #275a8e);
         color: white;
-        border-radius: 18px;
         padding: 28px;
+        border-radius: 18px;
         margin-bottom: 24px;
-    }
-
-    .zizu-encabezado p {
-        color: #c7d9ef;
-        margin-bottom: 0;
     }
 
     .zizu-caja {
         background: white;
+        padding: 20px;
         border: 1px solid #e5eaf0;
         border-radius: 15px;
-        padding: 20px;
         box-shadow: 0 4px 15px rgba(20, 40, 70, .05);
     }
 
-    .zizu-menu {
-        display: flex;
-        gap: 8px;
-        flex-wrap: wrap;
-        margin: 24px 0;
-    }
-
-    .zizu-menu button {
-        background: white;
-        border: 1px solid #dce4ed;
-        color: #506078;
-        border-radius: 10px;
-        padding: 12px 16px;
-        font-weight: 600;
-        transition: .2s;
-    }
-
-    .zizu-menu button:hover {
-        background: #edf4fc;
-        color: #225d9c;
-    }
-
-    .zizu-menu button.activo {
-        background: #193e68;
-        border-color: #193e68;
-        color: white;
-    }
-
-    .zizu-panel[hidden] {
-        display: none !important;
-    }
-
-    .zizu-tarjetas {
-        display: grid;
-        grid-template-columns:
-            repeat(auto-fit, minmax(min(100%, 205px), 1fr));
-        gap: 18px;
-        margin: 20px 0 28px;
-    }
-
     .zizu-tarjeta {
-        background: white;
-        border: 1px solid #e5eaf0;
-        border-radius: 15px;
-        padding: 19px;
-        min-width: 0;
-        border-top: 4px solid var(--color);
-        box-shadow: 0 5px 14px rgba(30, 50, 70, .05);
+        border-top: 4px solid #275a8e;
         transition: transform .2s;
     }
 
     .zizu-tarjeta:hover {
-        transform: translateY(-3px);
+        transform: translateY(-4px);
     }
 
-    .zizu-tarjeta .etiqueta {
-        font-size: .9rem;
-        color: #64748b;
-    }
-
-    .zizu-tarjeta .valor {
-        font-size: 1.65rem;
-        font-weight: 750;
-        color: #1e293b;
-        margin: 12px 0 6px;
-        overflow-wrap: anywhere;
+    .zizu-valor {
+        font-size: 1.7rem;
+        font-weight: 700;
+        color: #193e68;
     }
 
     .zizu-icono {
-        background: var(--fondo);
-        color: var(--color);
-        padding: 10px 13px;
-        border-radius: 12px;
-        font-size: 1.4rem;
-    }
-
-    .zizu-tarjeta.azul {
-        --color: #3277c8;
-        --fondo: #e8f1fc;
-    }
-
-    .zizu-tarjeta.verde {
-        --color: #15976b;
-        --fondo: #e4f6ed;
-    }
-
-    .zizu-tarjeta.morado {
-        --color: #8556be;
-        --fondo: #f0eafa;
-    }
-
-    .zizu-tarjeta.rojo {
-        --color: #d94b55;
-        --fondo: #fdebed;
-    }
-
-    .zizu-tarjeta.naranja {
-        --color: #d48c23;
-        --fondo: #fff3df;
-    }
-
-    .zizu-graficas {
-        display: grid;
-        grid-template-columns:
-            repeat(auto-fit, minmax(min(100%, 430px), 1fr));
-        gap: 22px;
-        margin-bottom: 26px;
+        font-size: 1.5rem;
+        color: #275a8e;
     }
 
     .zizu-grafica {
-        min-width: 0;
-        background: white;
-        border: 1px solid #e5eaf0;
-        border-radius: 15px;
-        padding: 22px;
-        box-shadow: 0 5px 18px rgba(20, 40, 70, .05);
-    }
-
-    .zizu-canvas {
         position: relative;
-        height: 310px;
-        width: 100%;
+        height: 290px;
     }
 
-    .zizu-canvas.horizontal {
-        height: 410px;
-    }
-
-    .zizu-canvas-poisson {
-        position: relative;
-        height: 350px;
-        width: 100%;
-    }
-
-    .zizu-titulo-seccion {
-        font-weight: 700;
-        margin-bottom: 5px;
-    }
-
-    .zizu-resultado {
-        padding: 24px;
-        background: #edf8f2;
-        border: 1px solid #c8ead9;
-        border-radius: 14px;
-    }
-
-    .zizu-probabilidad {
-        font-size: 2.4rem;
-        font-weight: 800;
-        color: #14865b;
-        overflow-wrap: anywhere;
-    }
-
-    .zizu-tabla-datos {
-        max-height: 250px;
-        overflow: auto;
-    }
-
-    .zizu-fuente {
-        background: #edf3fa;
-        color: #284e7b;
-        border-radius: 10px;
-        padding: 14px;
-        font-size: .88rem;
+    .zizu-titulo {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #193e68;
     }
 
 </style>
 
-
 <div class="zizu-estadisticas">
 
-    <!-- ENCABEZADO PRINCIPAL -->
+    <!-- ENCABEZADO -->
 
     <div class="zizu-encabezado">
 
-        <div class="d-flex flex-wrap
-                    justify-content-between
-                    align-items-center gap-3">
+        <h1 class="h3">
+            <i class="bi bi-bar-chart-line"></i>
+            Estadísticas del gimnasio ZIZU
+        </h1>
 
-            <div>
+        <p class="mb-1">
+            Resumen de la actividad del gimnasio
+        </p>
 
-                <h1 class="fw-bold mb-2">
+        <small>
+            Periodo:
+            @Model.Desde.ToString("dd/MM/yyyy")
+            -
+            @Model.Hasta.ToString("dd/MM/yyyy")
+        </small>
 
-                    <i class="bi bi-bar-chart-line-fill"></i>
-                    Estadísticas ZIZU
+    </div>
 
-                </h1>
+    <!-- TARJETAS DE RESUMEN -->
 
-                <p>
-                    Panel de análisis y gestión del gimnasio
-                </p>
+    <div class="row g-3 mb-4">
+
+        <div class="col-6 col-lg">
+
+            <div class="zizu-caja zizu-tarjeta h-100">
+
+                <i class="bi bi-people zizu-icono"></i>
+
+                <div class="text-muted small">
+                    Total de clientes
+                </div>
+
+                <div class="zizu-valor">
+                    @Model.TotalClientes
+                </div>
 
             </div>
 
-            <div class="text-end">
+        </div>
 
-                <div>
+        <div class="col-6 col-lg">
 
-                    <i class="bi bi-calendar3"></i>
+            <div class="zizu-caja zizu-tarjeta h-100">
 
-                    @Model.Hoy.ToString("dd/MM/yyyy")
+                <i class="bi bi-person-check zizu-icono"></i>
+
+                <div class="text-muted small">
+                    Clientes activos
+                </div>
+
+                <div class="zizu-valor text-success">
+                    @Model.ClientesActivos
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="col-6 col-lg">
+
+            <div class="zizu-caja zizu-tarjeta h-100">
+
+                <i class="bi bi-person-x zizu-icono"></i>
+
+                <div class="text-muted small">
+                    Clientes inactivos
+                </div>
+
+                <div class="zizu-valor text-danger">
+                    @Model.ClientesInactivos
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="col-6 col-lg">
+
+            <div class="zizu-caja zizu-tarjeta h-100">
+
+                <i class="bi bi-wallet2 zizu-icono"></i>
+
+                <div class="text-muted small">
+                    Pagos registrados
+                </div>
+
+                <div class="zizu-valor">
+                    @Model.TotalPagos
+                </div>
+
+            </div>
+
+        </div>
+
+        @if (Model.PuedeVerIngresos)
+        {
+            <div class="col-12 col-lg">
+
+                <div class="zizu-caja zizu-tarjeta h-100">
+
+                    <i class="bi bi-cash-stack zizu-icono"></i>
+
+                    <div class="text-muted small">
+                        Ingresos del periodo
+                    </div>
+
+                    <div class="zizu-valor text-success">
+                        @Dinero(Model.Ingresos)
+                    </div>
 
                 </div>
 
-                <small>
-                    Información obtenida de MySQL
-                </small>
-
             </div>
-
-        </div>
-
-    </div>
-
-
-    <!-- MENSAJES -->
-
-    @if (!string.IsNullOrWhiteSpace(Model.Mensaje))
-    {
-        <div class="alert alert-warning">
-
-            <i class="bi bi-exclamation-triangle"></i>
-
-            @Model.Mensaje
-
-        </div>
-    }
-
-    <div id="errorGraficas"
-         class="alert alert-warning"
-         hidden>
-
-        No se pudo cargar Chart.js.
-        Los indicadores y las tablas de datos
-        siguen disponibles.
-
-    </div>
-
-
-    <!-- FILTROS -->
-
-    <div class="zizu-caja">
-
-        <h5 class="fw-bold mb-3">
-
-            <i class="bi bi-funnel-fill"></i>
-            Filtros estadísticos
-
-        </h5>
-
-        <form asp-action="Index"
-              method="get"
-              class="row g-3 align-items-end">
-
-            <div class="col-lg-3 col-md-6">
-
-                <label class="form-label">
-                    Periodo de análisis
-                </label>
-
-                <select name="periodo"
-                        id="periodo"
-                        class="form-select">
-
-                    @foreach (var opcion in periodos)
-                    {
-                        <option value="@opcion.Key"
-                                selected="@(Model.Periodo == opcion.Key)">
-
-                            @opcion.Value
-
-                        </option>
-                    }
-
-                </select>
-
-            </div>
-
-            <div class="col-lg-3 col-md-6">
-
-                <label for="desde"
-                       class="form-label">
-
-                    Desde
-
-                </label>
-
-                <input type="date"
-                       name="desde"
-                       id="desde"
-                       class="form-control"
-                       value="@Model.Desde.ToString("yyyy-MM-dd")"
-                       max="@Model.Hoy.ToString("yyyy-MM-dd")" />
-
-            </div>
-
-            <div class="col-lg-3 col-md-6">
-
-                <label for="hasta"
-                       class="form-label">
-
-                    Hasta
-
-                </label>
-
-                <input type="date"
-                       name="hasta"
-                       id="hasta"
-                       class="form-control"
-                       value="@Model.Hasta.ToString("yyyy-MM-dd")"
-                       max="@Model.Hoy.ToString("yyyy-MM-dd")" />
-
-            </div>
-
-            <div class="col-lg-3 col-md-6">
-
-                <button type="submit"
-                        class="btn btn-dark w-100">
-
-                    <i class="bi bi-funnel"></i>
-                    Aplicar filtros
-
-                </button>
-
-            </div>
-
-        </form>
-
-        <div class="zizu-fuente mt-3">
-
-            <i class="bi bi-info-circle-fill"></i>
-
-            Periodo seleccionado:
-            <strong>
-                @Model.Desde.ToString("dd/MM/yyyy")
-                -
-                @Model.Hasta.ToString("dd/MM/yyyy")
-            </strong>
-
-            <div class="mt-1">
-
-                Los filtros se aplican a los registros históricos.
-                El inventario, las edades y los estados actuales
-                se calculan con los datos de hoy.
-
-            </div>
-
-        </div>
-
-    </div>
-
-
-    <!-- MENU INTERNO -->
-
-    <div class="zizu-menu"
-         role="tablist"
-         aria-label="Secciones estadísticas">
-
-        @foreach (var seccion in Model.Secciones)
-        {
-            <button type="button"
-                    role="tab"
-                    class="zizu-tab @(seccion.Id == "resumen" ? "activo" : "")"
-                    id="@($"tab-{seccion.Id}")"
-                    data-seccion="@seccion.Id"
-                    aria-controls="@($"panel-{seccion.Id}")"
-                    aria-selected="@(seccion.Id == "resumen" ? "true" : "false")">
-
-                <i class="bi @seccion.Icono"></i>
-
-                @seccion.Titulo
-
-            </button>
         }
 
     </div>
 
+    <div id="avisoGraficas"
+         class="alert alert-warning d-none">
 
-    <!-- SECCIONES ESTADISTICAS -->
+        No se pudo cargar Chart.js.
+        Comprueba tu conexión a Internet.
 
-    @foreach (var seccion in Model.Secciones)
-    {
-        <section class="zizu-panel"
-                 id="@($"panel-{seccion.Id}")"
-                 role="tabpanel"
-                 aria-labelledby="@($"tab-{seccion.Id}")"
-                 hidden="@(seccion.Id != "resumen")">
+    </div>
 
-            <h3 class="zizu-titulo-seccion">
+    <!-- PRIMERA FILA DE GRÁFICAS -->
 
-                <i class="bi @seccion.Icono"></i>
+    <div class="row g-3 mb-4">
 
-                @seccion.Titulo
+        <!-- Inscripciones mensuales -->
 
-            </h3>
+        <div class="@(Model.PuedeVerIngresos ? "col-lg-6" : "col-12")">
 
-            <p class="text-muted">
-                @seccion.Descripcion
-            </p>
+            <div class="zizu-caja h-100">
 
+                <h2 class="zizu-titulo">
+                    Inscripciones mensuales
+                </h2>
 
-            <!-- TARJETAS -->
+                <p class="text-muted small">
+                    Cantidad de inscripciones registradas por mes.
+                </p>
 
-            <div class="zizu-tarjetas">
+                <div class="zizu-grafica">
 
-                @foreach (var tarjeta in seccion.Tarjetas)
-                {
-                    <div class="zizu-tarjeta @tarjeta.Color">
+                    <canvas id="graficaInscripciones"></canvas>
 
-                        <div class="d-flex
-                                    justify-content-between
-                                    align-items-center gap-2">
+                </div>
 
-                            <span class="etiqueta">
+            </div>
 
-                                @tarjeta.Titulo
+        </div>
 
-                            </span>
+        <!-- Ingresos mensuales -->
 
-                            <div class="zizu-icono">
+        @if (Model.PuedeVerIngresos)
+        {
+            <div class="col-lg-6">
 
-                                <i class="bi @tarjeta.Icono"></i>
+                <div class="zizu-caja h-100">
 
-                            </div>
+                    <h2 class="zizu-titulo">
+                        Ingresos mensuales
+                    </h2>
 
-                        </div>
+                    <p class="text-muted small">
+                        Total de dinero recibido mediante pagos.
+                    </p>
 
-                        <div class="valor">
+                    <div class="zizu-grafica">
 
-                            @tarjeta.Valor
-
-                        </div>
-
-                        @if (!string.IsNullOrWhiteSpace(
-                            tarjeta.Detalle))
-                        {
-                            <small class="text-muted">
-
-                                @tarjeta.Detalle
-
-                            </small>
-                        }
+                        <canvas id="graficaIngresos"></canvas>
 
                     </div>
+
+                </div>
+
+            </div>
+        }
+
+    </div>
+
+    <!-- SEGUNDA FILA DE GRÁFICAS -->
+
+    <div class="row g-3 mb-4">
+
+        <!-- Estado de los clientes -->
+
+        <div class="col-lg-5">
+
+            <div class="zizu-caja h-100">
+
+                <h2 class="zizu-titulo">
+                    Estado de los clientes
+                </h2>
+
+                <p class="text-muted small">
+                    Distribución actual de clientes activos e inactivos.
+                </p>
+
+                <div class="zizu-grafica">
+
+                    <canvas id="graficaClientes"></canvas>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- Métodos de pago -->
+
+        <div class="col-lg-7">
+
+            <div class="zizu-caja h-100">
+
+                <h2 class="zizu-titulo">
+                    Métodos de pago
+                </h2>
+
+                <p class="text-muted small">
+                    Distribución de los pagos según su método.
+                </p>
+
+                @if (Model.Metodos.Count > 0)
+                {
+                    <div class="zizu-grafica">
+
+                        <canvas id="graficaMetodos"></canvas>
+
+                    </div>
+                }
+                else
+                {
+                    <p class="text-muted">
+                        No existen pagos registrados en este periodo.
+                    </p>
                 }
 
             </div>
 
+        </div>
 
-            <!-- GRAFICAS -->
+    </div>
 
-            @if (seccion.Graficas.Count > 0)
-            {
-                <div class="zizu-graficas">
+    <!-- TABLA DE FRECUENCIAS -->
 
-                    @for (int i = 0;
-                          i < seccion.Graficas.Count;
-                          i++)
-                    {
-                        var grafica = seccion.Graficas[i];
+    <div class="zizu-caja mb-4">
 
-                        string canvasId =
-                            $"grafica-{seccion.Id}-{i}";
+        <h2 class="zizu-titulo">
+            Tabla de frecuencias
+        </h2>
 
-                        bool sinDatos =
-                            grafica.Etiquetas.Length == 0
-                            || (
-                                (grafica.Tipo == "pie" ||
-                                 grafica.Tipo == "doughnut")
-                                && grafica.Series.All(s =>
-                                    s.Valores.All(v => v == 0))
-                            );
+        <p class="text-muted small">
+            Variable cualitativa nominal: método de pago.
+        </p>
 
-                        <div class="zizu-grafica">
+        @if (Model.Metodos.Count > 0)
+        {
+            <div class="table-responsive">
 
-                            <h5 class="fw-bold">
+                <table class="table table-hover align-middle">
 
-                                @grafica.Titulo
+                    <thead class="table-light">
 
-                            </h5>
+                        <tr>
+                            <th>Método de pago</th>
+                            <th>Frecuencia absoluta (fi)</th>
+                            <th>Frecuencia relativa (hi)</th>
+                            <th>Porcentaje</th>
+                        </tr>
 
-                            @if (!string.IsNullOrWhiteSpace(
-                                grafica.Descripcion))
-                            {
-                                <p class="text-muted small">
+                    </thead>
 
-                                    @grafica.Descripcion
+                    <tbody>
 
-                                </p>
-                            }
-
-                            @if (sinDatos)
-                            {
-                                <div class="text-center
-                                            text-muted py-5">
-
-                                    <i class="bi bi-bar-chart
-                                              display-4"></i>
-
-                                    <p class="mt-3">
-
-                                        No hay datos suficientes
-                                        para esta gráfica.
-
-                                    </p>
-
-                                </div>
-                            }
-                            else
-                            {
-                                <div class="zizu-canvas @(grafica.Tipo == "bar-horizontal" ? "horizontal" : "")">
-
-                                    <canvas id="@canvasId"
-                                            role="img"
-                                            aria-label="@grafica.Titulo">
-
-                                    </canvas>
-
-                                </div>
-
-                                <!-- VALORES EXACTOS -->
-
-                                <details class="mt-3">
-
-                                    <summary class="text-muted small">
-
-                                        Ver datos de la gráfica
-
-                                    </summary>
-
-                                    <div class="table-responsive
-                                                zizu-tabla-datos mt-2">
-
-                                        <table class="table
-                                                      table-sm
-                                                      table-striped">
-
-                                            <thead>
-
-                                                <tr>
-
-                                                    <th>Categoría</th>
-
-                                                    @foreach (var serie in grafica.Series)
-                                                    {
-                                                        <th>
-
-                                                            @serie.Nombre
-
-                                                        </th>
-                                                    }
-
-                                                </tr>
-
-                                            </thead>
-
-                                            <tbody>
-
-                                                @for (int j = 0;
-                                                      j < grafica.Etiquetas.Length;
-                                                      j++)
-                                                {
-                                                    <tr>
-
-                                                        <td>
-
-                                                            @grafica.Etiquetas[j]
-
-                                                        </td>
-
-                                                        @foreach (var serie in grafica.Series)
-                                                        {
-                                                            <td>
-
-                                                                @if (grafica.Unidad == "Bs")
-                                                                {
-                                                                    <span>
-
-                                                                        Bs @serie.Valores[j].ToString("N2")
-
-                                                                    </span>
-                                                                }
-                                                                else
-                                                                {
-                                                                    @serie.Valores[j].ToString("N0")
-                                                                }
-
-                                                            </td>
-                                                        }
-
-                                                    </tr>
-                                                }
-
-                                            </tbody>
-
-                                        </table>
-
-                                    </div>
-
-                                </details>
-                            }
-
-                        </div>
-                    }
-
-                </div>
-            }
-
-
-            <!-- CALCULADORA DE POISSON -->
-
-            @if (seccion.Id == "poisson")
-            {
-                <div class="zizu-caja mb-4">
-
-                    <h4 class="fw-bold">
-
-                        <i class="bi bi-calculator"></i>
-                        Distribución de Poisson
-
-                    </h4>
-
-                    <p class="text-muted">
-
-                        Calcula la probabilidad de registrar
-                        exactamente una cantidad de clientes
-                        durante un día.
-
-                    </p>
-
-                    <div class="zizu-fuente mb-4">
-
-                        <strong>Fórmula:</strong>
-
-                        P(X = x) = e<sup>-λ</sup> ×
-                        λ<sup>x</sup> / x!
-
-                        <hr />
-
-                        <strong>λ:</strong>
-                        promedio diario de inscripciones.
-
-                        <br />
-
-                        <strong>x:</strong>
-                        cantidad de inscripciones cuya
-                        probabilidad queremos calcular.
-
-                    </div>
-
-                    @if (Model.LambdaPoisson.HasValue)
-                    {
-                        <div class="alert alert-info">
-
-                            Lambda calculado automáticamente
-                            desde MySQL:
-
-                            <strong>
-
-                                @Model.LambdaPoisson.Value.ToString("N4")
-
-                            </strong>
-
-                            <div class="small mt-2">
-
-                                @Model.InscripcionesPoisson
-                                inscripciones durante
-                                @Model.DiasPoisson días.
-
-                                Inicio de observación:
-
-                                @(Model.InicioPoisson?.ToString("dd/MM/yyyy"))
-
-                                . Se incluyen los días sin
-                                inscripciones dentro del periodo
-                                observado.
-
-                            </div>
-
-                        </div>
-                    }
-                    else
-                    {
-                        <div class="alert alert-warning">
-
-                            Todavía no hay suficientes registros
-                            históricos. Puedes utilizar un valor
-                            manual para realizar una simulación.
-
-                        </div>
-                    }
-
-                    <div class="row g-3 mb-4">
-
-                        <div class="col-md-6">
-
-                            <label for="lambda"
-                                   class="form-label fw-semibold">
-
-                                Lambda (λ)
-
-                            </label>
-
-                            <input type="number"
-                                   class="form-control"
-                                   id="lambda"
-                                   min="0"
-                                   max="10000"
-                                   step="any"
-                                   value="@lambdaInicial" />
-
-                            <small class="text-muted">
-
-                                Puedes introducir un promedio
-                                para realizar simulaciones.
-
-                            </small>
-
-                        </div>
-
-                        <div class="col-md-6">
-
-                            <label for="eventos"
-                                   class="form-label fw-semibold">
-
-                                Cantidad de clientes (x)
-
-                            </label>
-
-                            <input type="number"
-                                   class="form-control"
-                                   id="eventos"
-                                   value="5"
-                                   min="0"
-                                   max="10000"
-                                   step="1" />
-
-                        </div>
-
-                    </div>
-
-                    <div class="d-flex flex-wrap gap-2 mb-4">
-
-                        <button type="button"
-                                class="btn btn-primary"
-                                id="calcularPoisson">
-
-                            <i class="bi bi-calculator-fill"></i>
-                            Calcular probabilidad
-
-                        </button>
-
-                        @if (Model.LambdaPoisson.HasValue)
+                        @foreach (var metodo in Model.Metodos)
                         {
-                            <button type="button"
-                                    class="btn btn-outline-secondary"
-                                    id="restaurarLambda"
-                                    data-lambda="@lambdaInicial">
+                            <tr>
 
-                                <i class="bi bi-arrow-clockwise"></i>
-                                Usar lambda histórico
+                                <td>
+                                    @metodo.Metodo
+                                </td>
 
-                            </button>
+                                <td>
+                                    @metodo.Cantidad
+                                </td>
+
+                                <td>
+                                    @metodo.FrecuenciaRelativa.ToString("N4")
+                                </td>
+
+                                <td>
+                                    @metodo.Porcentaje.ToString("N2")%
+                                </td>
+
+                            </tr>
                         }
 
-                    </div>
+                    </tbody>
 
-                    <div class="zizu-resultado">
+                    <tfoot class="table-light fw-bold">
 
-                        <div id="modoPoisson"
-                             class="small text-muted mb-2">
+                        <tr>
+                            <td>Total</td>
+                            <td>@totalMetodos</td>
+                            <td>1</td>
+                            <td>100%</td>
+                        </tr>
 
-                            Resultado del cálculo
+                    </tfoot>
 
+                </table>
+
+            </div>
+        }
+        else
+        {
+            <p>No existen datos disponibles.</p>
+        }
+
+    </div>
+
+    <!-- DISTRIBUCIÓN DE POISSON -->
+
+    <div class="zizu-caja mb-4" id="poisson">
+
+        <h2 class="zizu-titulo">
+            Distribución de Poisson
+        </h2>
+
+        <p class="text-muted">
+
+            Probabilidad de recibir exactamente una determinada
+            cantidad de nuevas inscripciones en un día.
+
+        </p>
+
+        @if (Model.LambdaPoisson.HasValue &&
+             Model.Probabilidad.HasValue)
+        {
+            <div class="row g-3 mb-4">
+
+                <div class="col-md-4">
+
+                    <div class="bg-light rounded p-3">
+
+                        <small>
+                            Inscripciones observadas
+                        </small>
+
+                        <div class="zizu-valor">
+                            @Model.InscripcionesPoisson
                         </div>
 
-                        <div id="resultadoPoisson"
-                             class="zizu-probabilidad"
-                             aria-live="polite">
+                    </div>
 
-                            0 %
+                </div>
 
+                <div class="col-md-4">
+
+                    <div class="bg-light rounded p-3">
+
+                        <small>
+                            Días observados
+                        </small>
+
+                        <div class="zizu-valor">
+                            @Model.DiasPoisson
                         </div>
 
-                        <p id="explicacionPoisson"
-                           class="mb-0">
+                    </div>
 
-                        </p>
+                </div>
+
+                <div class="col-md-4">
+
+                    <div class="bg-light rounded p-3">
+
+                        <small>
+                            Promedio diario (λ)
+                        </small>
+
+                        <div class="zizu-valor">
+                            @Model.LambdaPoisson.Value.ToString("N4")
+                        </div>
 
                     </div>
 
                 </div>
 
-                <div class="zizu-grafica mb-4">
+            </div>
 
-                    <h5 class="fw-bold">
+            <!-- Formulario para calcular Poisson -->
 
-                        Distribución de probabilidades
+            <form method="get"
+                  asp-controller="Estadisticas"
+                  asp-action="Index"
+                  asp-fragment="poisson"
+                  class="row g-3 align-items-end mb-4">
 
-                    </h5>
+                <div class="col-md-4">
 
-                    <p class="text-muted small">
+                    <label class="form-label" for="k">
+                        Cantidad de inscripciones (k)
+                    </label>
 
-                        La barra verde representa la cantidad
-                        de eventos seleccionada cuando se
-                        encuentra dentro del rango mostrado.
-
-                    </p>
-
-                    <div class="zizu-canvas-poisson">
-
-                        <canvas id="graficaPoisson"
-                                role="img"
-                                aria-label="Distribución de Poisson">
-
-                        </canvas>
-
-                    </div>
-
-                    <div id="notaPoisson"
-                         class="text-muted small mt-3">
-
-                    </div>
+                    <input type="number"
+                           class="form-control"
+                           name="k"
+                           id="k"
+                           value="@Model.K"
+                           min="0"
+                           max="20"
+                           required />
 
                 </div>
 
-                <div class="alert alert-light border">
+                <div class="col-auto">
 
-                    <i class="bi bi-info-circle"></i>
+                    <button type="submit"
+                            class="btn btn-primary">
 
-                    Poisson supone una tasa aproximadamente
-                    constante y eventos independientes.
-                    El resultado es una estimación matemática,
-                    no una predicción garantizada.
+                        <i class="bi bi-calculator"></i>
+
+                        Calcular probabilidad
+
+                    </button>
 
                 </div>
-            }
 
-        </section>
-    }
+            </form>
 
+            <!-- Resultado -->
 
-    <!-- PIE DE ESTADISTICAS -->
+            <div class="bg-light rounded p-3 mb-4">
 
-    <div class="zizu-fuente mt-4">
+                <small>
+                    Probabilidad de exactamente
+                    @Model.K inscripciones en un día
+                </small>
 
-        <i class="bi bi-database-fill-check"></i>
+                <div class="zizu-valor text-success">
 
-        <strong>Origen de los datos:</strong>
+                    @((Model.Probabilidad.Value * 100).ToString("N4"))%
 
-        MySQL — Gimnasio ZIZU.
+                </div>
 
-        Las estadísticas de ingresos y de nuevas
-        inscripciones utilizan información mantenida
-        automáticamente mediante triggers SQL.
+                <p class="mb-0">
 
-        Los cambios se reflejan al actualizar la página.
+                    P(X = k) =
+                    e<sup>−λ</sup> × λ<sup>k</sup> / k!
+
+                </p>
+
+            </div>
+
+            <!-- Gráfica de Poisson -->
+
+            <div class="zizu-grafica">
+
+                <canvas id="graficaPoisson"></canvas>
+
+            </div>
+
+            <small class="text-muted">
+
+                La distribución supone una tasa promedio constante
+                y eventos independientes. Se muestran valores de k
+                entre 0 y 20.
+
+            </small>
+        }
+        else
+        {
+            <p>
+                No hay historial disponible para calcular Poisson.
+            </p>
+        }
 
     </div>
 
 </div>
 
-
 @section Scripts {
 
-    <!-- CHART.JS -->
+    <!-- Librería Chart.js -->
 
     <script src="@("https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js")"></script>
 
-    <!-- DATOS GENERADOS DESDE C# -->
-
-    <script type="application/json"
-            id="datosEstadisticas">
-
-        @Html.Raw(datosJson)
-
-    </script>
-
     <script>
 
-        // ======================================
-        // CONFIGURACION GENERAL
-        // ======================================
+        // Recibir los datos enviados desde C#
 
-        const secciones = JSON.parse(
-            document.getElementById(
-                "datosEstadisticas"
-            ).textContent
-        );
+        const datos = @Html.Raw(datosJson);
 
-        const colores = [
-            "#3277c8",
-            "#15976b",
-            "#8556be",
-            "#e2a341",
-            "#d94b55",
-            "#299ba3",
-            "#64748b",
-            "#dd78a4",
-            "#3d5a80",
-            "#94b54a"
-        ];
+        // Comprobar que Chart.js esté disponible
 
-        const graficasCreadas = new Map();
+        if (typeof Chart === "undefined") {
 
-        let graficaPoisson = null;
-
-        const chartDisponible =
-            typeof Chart !== "undefined";
-
-        if (!chartDisponible) {
-
-            document.getElementById(
-                "errorGraficas"
-            ).hidden = false;
+            document.getElementById("avisoGraficas")
+                .classList.remove("d-none");
 
         } else {
 
-            Chart.defaults.font.family =
-                "Arial, sans-serif";
-
-            Chart.defaults.color = "#64748b";
-        }
-
-
-        // ======================================
-        // FILTROS DE FECHA
-        // ======================================
-
-        const selectorPeriodo =
-            document.getElementById("periodo");
-
-        const fechaDesde =
-            document.getElementById("desde");
-
-        const fechaHasta =
-            document.getElementById("hasta");
-
-        function actualizarFiltros() {
-
-            const personalizado =
-                selectorPeriodo.value === "personalizado";
-
-            fechaDesde.disabled = !personalizado;
-
-            fechaHasta.disabled = !personalizado;
-        }
-
-        selectorPeriodo.addEventListener(
-            "change", actualizarFiltros
-        );
-
-        actualizarFiltros();
-
-
-        // ======================================
-        // CAMBIAR ENTRE SECCIONES
-        // ======================================
-
-        const botonesMenu =
-            document.querySelectorAll(".zizu-tab");
-
-        function mostrarSeccion(id) {
-
-            const existe = secciones.some(
-                s => s.id === id
-            );
-
-            if (!existe)
-                id = "resumen";
-
-            document.querySelectorAll(".zizu-panel")
-                .forEach(panel => {
-
-                    panel.hidden =
-                        panel.id !== "panel-" + id;
-
-                });
-
-            botonesMenu.forEach(boton => {
-
-                const activo =
-                    boton.dataset.seccion === id;
-
-                boton.classList.toggle(
-                    "activo", activo
-                );
-
-                boton.setAttribute(
-                    "aria-selected",
-                    activo.toString()
-                );
-
-            });
-
-            crearGraficas(id);
-
-            if (id === "poisson")
-                calcularPoisson();
-
-            if (id !== "resumen") {
-
-                history.replaceState(
-                    null, "", "#" + id
-                );
-
-            } else {
-
-                history.replaceState(
-                    null, "",
-                    location.pathname + location.search
-                );
-            }
-        }
-
-        botonesMenu.forEach(boton => {
-
-            boton.addEventListener("click", function () {
-
-                mostrarSeccion(
-                    boton.dataset.seccion
-                );
-
-            });
-
-        });
-
-
-        // ======================================
-        // FORMATEAR LOS VALORES
-        // ======================================
-
-        function formatearValor(valor, unidad) {
-
-            return Number(valor).toLocaleString(
-                "es-BO",
-                {
-                    minimumFractionDigits:
-                        unidad === "Bs" ? 2 : 0,
-
-                    maximumFractionDigits:
-                        unidad === "Bs" ? 2 : 0
-                }
-            );
-        }
-
-
-        // ======================================
-        // CONSTRUIR GRAFICAS DE CHART.JS
-        // ======================================
-
-        function crearGraficas(id) {
-
-            if (!chartDisponible)
-                return;
-
-            const seccion = secciones.find(
-                s => s.id === id
-            );
-
-            if (!seccion)
-                return;
-
-            seccion.graficas.forEach((g, indice) => {
-
-                const canvasId =
-                    `grafica-${id}-${indice}`;
-
-                const canvas =
-                    document.getElementById(canvasId);
-
-                if (!canvas)
-                    return;
-
-                if (graficasCreadas.has(canvasId)) {
-
-                    graficasCreadas.get(canvasId).resize();
-
-                    return;
-                }
-
-                const circular =
-                    g.tipo === "pie" ||
-                    g.tipo === "doughnut";
-
-                const horizontal =
-                    g.tipo === "bar-horizontal";
-
-                const tipo =
-                    horizontal ? "bar" : g.tipo;
-
-                const datasets = g.series.map(
-                    (serie, i) => {
-
-                        const color =
-                            colores[i % colores.length];
-
-                        return {
-
-                            label: serie.nombre,
-
-                            data: serie.valores,
-
-                            backgroundColor: circular
-                                ? g.etiquetas.map(
-                                    (_, j) =>
-                                        colores[j % colores.length]
-                                )
-                                : tipo === "line"
-                                    ? color + "22"
-                                    : g.series.length === 1
-                                        ? g.etiquetas.map(
-                                            (_, j) =>
-                                                colores[j % colores.length]
-                                        )
-                                        : color,
-
-                            borderColor: circular
-                                ? "#ffffff"
-                                : color,
-
-                            borderWidth: tipo === "line"
-                                ? 3
-                                : circular ? 2 : 1,
-
-                            borderRadius:
-                                tipo === "bar" ? 6 : 0,
-
-                            tension: .3,
-
-                            fill: tipo === "line",
-
-                            pointRadius:
-                                tipo === "line" ? 3 : 0,
-
-                            pointHoverRadius: 6,
-
-                            maxBarThickness: 52
-                        };
-                    }
-                );
-
-                const opciones = {
-
-                    responsive: true,
-
-                    maintainAspectRatio: false,
-
-                    indexAxis: horizontal ? "y" : "x",
-
-                    interaction: {
-                        intersect: false,
-                        mode: circular ? "nearest" : "index"
-                    },
-
-                    plugins: {
-
-                        legend: {
-
-                            display:
-                                circular || g.series.length > 1,
-
-                            position: "bottom",
-
-                            labels: {
-                                padding: 16,
-                                usePointStyle: true
-                            }
-
-                        },
-
-                        tooltip: {
-
-                            callbacks: {
-
-                                label: function (contexto) {
-
-                                    const valor =
-                                        Number(contexto.raw);
-
-                                    let texto =
-                                        (contexto.dataset.label || "")
-                                        + ": "
-                                        + (g.unidad === "Bs"
-                                            ? "Bs " : "")
-                                        + formatearValor(
-                                            valor, g.unidad
-                                        );
-
-                                    if (circular) {
-
-                                        const total =
-                                            contexto.dataset.data
-                                                .reduce(
-                                                    (a, b) =>
-                                                        a + Number(b),
-                                                    0
-                                                );
-
-                                        const porcentaje =
-                                            total > 0
-                                                ? valor / total * 100
-                                                : 0;
-
-                                        texto =
-                                            contexto.label
-                                            + ": "
-                                            + formatearValor(
-                                                valor, g.unidad
-                                            )
-                                            + " ("
-                                            + porcentaje.toFixed(1)
-                                            + " %)";
-
-                                    }
-
-                                    return texto;
-
-                                }
-
-                            }
-
-                        }
-
-                    }
-
-                };
-
-                if (!circular) {
-
-                    opciones.scales = {
-
-                        x: {
-
-                            beginAtZero: horizontal,
-
-                            grid: {
-                                display: horizontal
-                            },
-
-                            ticks: {
-
-                                callback: horizontal
-                                    ? function (valor) {
-
-                                        return (g.unidad === "Bs"
-                                            ? "Bs " : "")
-                                            + formatearValor(
-                                                valor, g.unidad
-                                            );
-                                    }
-                                    : undefined
-
-                            }
-
-                        },
-
-                        y: {
-
-                            beginAtZero: !horizontal,
-
-                            grid: {
-                                display: !horizontal
-                            },
-
-                            ticks: {
-
-                                callback: !horizontal
-                                    ? function (valor) {
-
-                                        return (g.unidad === "Bs"
-                                            ? "Bs " : "")
-                                            + formatearValor(
-                                                valor, g.unidad
-                                            );
-                                    }
-                                    : undefined,
-
-                                precision: g.unidad === "Bs"
-                                    ? 2 : 0
-
-                            }
-
-                        }
-
-                    };
-
-                    if (horizontal) {
-
-                        opciones.scales.x.ticks.precision =
-                            g.unidad === "Bs" ? 2 : 0;
-
-                    }
-                }
-
-                const grafica = new Chart(canvas, {
-
-                    type: tipo,
-
-                    data: {
-                        labels: g.etiquetas,
-                        datasets: datasets
-                    },
-
-                    options: opciones
-
-                });
-
-                graficasCreadas.set(
-                    canvasId, grafica
-                );
-
-            });
-
-        }
-
-
-        // ======================================
-        // DISTRIBUCION DE POISSON
-        // ======================================
-
-        const campoLambda =
-            document.getElementById("lambda");
-
-        const campoEventos =
-            document.getElementById("eventos");
-
-        const botonPoisson =
-            document.getElementById("calcularPoisson");
-
-        const botonRestaurar =
-            document.getElementById("restaurarLambda");
-
-        const lambdaHistorico =
-            botonRestaurar
-                ? Number(botonRestaurar.dataset.lambda)
-                : null;
-
-        // CALCULAR LOGARITMO DEL FACTORIAL
-
-        function logFactorial(n) {
-
-            let resultado = 0;
-
-            for (let i = 2; i <= n; i++) {
-
-                resultado += Math.log(i);
-
-            }
-
-            return resultado;
-
-        }
-
-        // P(X = x) = e^(-lambda) * lambda^x / x!
-        //
-        // Se utiliza la forma logarítmica
-        // para evitar desbordamientos numéricos.
-
-        function probabilidadPoisson(lambda, x) {
-
-            if (lambda === 0) {
-
-                return x === 0 ? 1 : 0;
-
-            }
-
-            const logProbabilidad =
-                -lambda
-                + x * Math.log(lambda)
-                - logFactorial(x);
-
-            return Math.min(
-                1,
-                Math.exp(logProbabilidad)
-            );
-        }
-
-        function calcularPoisson() {
-
-            if (!campoLambda || !campoEventos)
-                return;
-
-            const lambda = Number(campoLambda.value);
-
-            const x = Number(campoEventos.value);
-
-            const resultado =
-                document.getElementById("resultadoPoisson");
-
-            const explicacion =
-                document.getElementById("explicacionPoisson");
-
-            const nota =
-                document.getElementById("notaPoisson");
-
-            const modo =
-                document.getElementById("modoPoisson");
-
-            // VALIDAR LOS DATOS
-
-            if (
-                campoLambda.value === "" ||
-                campoEventos.value === "" ||
-                !Number.isFinite(lambda) ||
-                lambda < 0 ||
-                lambda > 10000 ||
-                !Number.isInteger(x) ||
-                x < 0 ||
-                x > 10000
-            ) {
-
-                resultado.textContent = "Datos inválidos";
-
-                explicacion.textContent =
-                    "Ingresa un lambda entre 0 y 10000 " +
-                    "y una cantidad entera entre 0 y 10000.";
-
-                nota.textContent = "";
-
-                if (graficaPoisson) {
-
-                    graficaPoisson.destroy();
-
-                    graficaPoisson = null;
-
-                }
-
-                return;
-            }
-
-            const probabilidad =
-                probabilidadPoisson(lambda, x);
-
-            const porcentaje =
-                probabilidad * 100;
-
-            if (porcentaje === 0 && lambda > 0) {
-
-                resultado.textContent = "≈ 0 %";
-
-            } else if (
-                porcentaje > 0 &&
-                porcentaje < 0.0001
-            ) {
-
-                resultado.textContent =
-                    porcentaje.toExponential(3) + " %";
-
-            } else {
-
-                resultado.textContent =
-                    porcentaje.toLocaleString(
-                        "es-BO",
-                        {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 4
-                        }
-                    ) + " %";
-
-            }
-
-            modo.textContent =
-                lambdaHistorico !== null
-                && lambda === lambdaHistorico
-                    ? "Cálculo con lambda histórico"
-                    : "Simulación con lambda manual";
-
-            explicacion.textContent =
-                "Probabilidad estimada de registrar exactamente "
-                + x
-                + " clientes durante un día, considerando "
-                + "un promedio diario de "
-                + lambda.toLocaleString(
-                    "es-BO",
-                    { maximumFractionDigits: 4 }
-                )
-                + " inscripciones.";
-
-            // RANGO DE LA GRAFICA
-
-            let inicio = Math.max(
-                0,
-                Math.floor(
-                    lambda - 4 * Math.sqrt(lambda)
-                )
-            );
-
-            let fin = Math.max(
-                15,
-                Math.ceil(
-                    lambda + 4 * Math.sqrt(lambda)
-                )
-            );
-
-            if (fin - inicio > 80) {
-
-                inicio = Math.max(
-                    0, Math.floor(lambda) - 40
-                );
-
-                fin = inicio + 80;
-            }
-
-            const etiquetas = [];
-
-            const probabilidades = [];
-
-            const coloresPoisson = [];
-
-            for (let k = inicio; k <= fin; k++) {
-
-                etiquetas.push(k.toString());
-
-                probabilidades.push(
-                    probabilidadPoisson(lambda, k) * 100
-                );
-
-                coloresPoisson.push(
-                    k === x ? "#15976b" : "#3277c8"
-                );
-
-            }
-
-            nota.textContent =
-                x < inicio || x > fin
-                    ? "El evento seleccionado está fuera " +
-                      "del rango visible de la gráfica. " +
-                      "Su probabilidad aparece arriba."
-
-                    : "Rango de eventos mostrado: "
-                      + inicio + " a " + fin
-                      + ". La gráfica puede omitir las colas " +
-                      "de la distribución.";
-
-            if (!chartDisponible)
-                return;
-
-            if (graficaPoisson) {
-
-                graficaPoisson.destroy();
-
-            }
-
-            graficaPoisson = new Chart(
-                document.getElementById("graficaPoisson"),
+            // =====================================
+            // 1. GRÁFICA DE INSCRIPCIONES
+            // =====================================
+
+            new Chart(
+                document.getElementById("graficaInscripciones"),
                 {
                     type: "bar",
 
                     data: {
+                        labels: datos.meses,
 
-                        labels: etiquetas,
+                        datasets: [{
+                            label: "Inscripciones",
+                            data: datos.inscripciones,
+                            backgroundColor: "#3678bd",
+                            borderRadius: 6
+                        }]
+                    },
 
-                        datasets: [
-                            {
-                                label: "Probabilidad (%)",
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
 
-                                data: probabilidades,
-
-                                backgroundColor: coloresPoisson,
-
-                                borderRadius: 5,
-
-                                maxBarThickness: 40
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    precision: 0
+                                }
                             }
-                        ]
+                        }
+                    }
+                }
+            );
 
+
+            // =====================================
+            // 2. GRÁFICA DE INGRESOS
+            // =====================================
+
+            const canvasIngresos =
+                document.getElementById("graficaIngresos");
+
+            if (canvasIngresos) {
+
+                new Chart(canvasIngresos, {
+
+                    type: "line",
+
+                    data: {
+
+                        labels: datos.meses,
+
+                        datasets: [{
+                            label: "Ingresos (Bs)",
+                            data: datos.ingresos,
+                            borderColor: "#198754",
+                            backgroundColor: "rgba(25,135,84,0.15)",
+                            fill: true,
+                            tension: 0.3,
+                            pointRadius: 5
+                        }]
+                    },
+
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+
+                        scales: {
+                            y: {
+                                beginAtZero: true
+                            }
+                        }
+                    }
+                });
+            }
+
+
+            // =====================================
+            // 3. ESTADO DE LOS CLIENTES
+            // =====================================
+
+            new Chart(
+                document.getElementById("graficaClientes"),
+                {
+                    type: "doughnut",
+
+                    data: {
+
+                        labels: [
+                            "Activos",
+                            "Inactivos"
+                        ],
+
+                        datasets: [{
+                            data: datos.estados,
+
+                            backgroundColor: [
+                                "#198754",
+                                "#dc3545"
+                            ],
+
+                            hoverOffset: 10
+                        }]
+                    },
+
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+
+                        plugins: {
+                            legend: {
+                                position: "bottom"
+                            }
+                        }
+                    }
+                }
+            );
+
+
+            // =====================================
+            // 4. MÉTODOS DE PAGO
+            // =====================================
+
+            const canvasMetodos =
+                document.getElementById("graficaMetodos");
+
+            if (canvasMetodos) {
+
+                new Chart(canvasMetodos, {
+
+                    type: "pie",
+
+                    data: {
+
+                        labels: datos.metodos,
+
+                        datasets: [{
+
+                            data: datos.cantidades,
+
+                            backgroundColor: [
+                                "#3678bd",
+                                "#198754",
+                                "#ffc107",
+                                "#7952b3",
+                                "#dc3545",
+                                "#20c997"
+                            ],
+
+                            hoverOffset: 12
+                        }]
                     },
 
                     options: {
 
                         responsive: true,
-
                         maintainAspectRatio: false,
 
                         plugins: {
 
                             legend: {
-                                display: false
+                                position: "bottom"
                             },
 
                             tooltip: {
 
                                 callbacks: {
 
-                                    label: function (contexto) {
+                                    label: function(contexto) {
 
-                                        return Number(contexto.raw)
-                                            .toPrecision(5)
-                                            + " %";
+                                        const total =
+                                            datos.cantidades.reduce(
+                                                (a, b) => a + b, 0
+                                            );
 
+                                        const cantidad = contexto.raw;
+
+                                        const porcentaje = total > 0
+                                            ? cantidad / total * 100
+                                            : 0;
+
+                                        return contexto.label
+                                            + ": "
+                                            + cantidad
+                                            + " ("
+                                            + porcentaje.toFixed(2)
+                                            + "%)";
                                     }
-
                                 }
-
                             }
+                        }
+                    }
+                });
+            }
 
-                        },
+
+            // =====================================
+            // 5. DISTRIBUCIÓN DE POISSON
+            // =====================================
+
+            function poisson(lambda, k) {
+
+                if (lambda === 0) {
+                    return k === 0 ? 1 : 0;
+                }
+
+                let factorial = 1;
+
+                for (let i = 1; i <= k; i++) {
+
+                    factorial *= i;
+
+                }
+
+                return Math.exp(-lambda)
+                    * Math.pow(lambda, k)
+                    / factorial;
+            }
+
+            const canvasPoisson =
+                document.getElementById("graficaPoisson");
+
+            if (canvasPoisson && datos.lambda !== null) {
+
+                const etiquetas = [];
+                const probabilidades = [];
+                const colores = [];
+
+                // Calcular la probabilidad desde 0 hasta 20
+
+                for (let i = 0; i <= 20; i++) {
+
+                    etiquetas.push(i);
+
+                    probabilidades.push(
+                        poisson(datos.lambda, i) * 100
+                    );
+
+                    // Resaltar la cantidad seleccionada
+
+                    colores.push(
+                        i === datos.k
+                            ? "#ffc107"
+                            : "#3678bd"
+                    );
+                }
+
+                new Chart(canvasPoisson, {
+
+                    type: "bar",
+
+                    data: {
+
+                        labels: etiquetas,
+
+                        datasets: [{
+                            label: "Probabilidad (%)",
+                            data: probabilidades,
+                            backgroundColor: colores,
+                            borderRadius: 5
+                        }]
+                    },
+
+                    options: {
+
+                        responsive: true,
+                        maintainAspectRatio: false,
 
                         scales: {
 
                             x: {
-
                                 title: {
                                     display: true,
-                                    text: "Cantidad de clientes"
-                                },
-
-                                grid: {
-                                    display: false
+                                    text: "Cantidad de inscripciones"
                                 }
-
                             },
 
                             y: {
@@ -1675,64 +895,14 @@
                                 title: {
                                     display: true,
                                     text: "Probabilidad (%)"
-                                },
-
-                                ticks: {
-
-                                    callback: function (valor) {
-
-                                        return valor + " %";
-
-                                    }
-
                                 }
-
                             }
-
                         }
-
                     }
-
-                }
-            );
-        }
-
-
-        // BOTONES DE POISSON
-
-        if (botonPoisson) {
-
-            botonPoisson.addEventListener(
-                "click",
-                calcularPoisson
-            );
+                });
+            }
 
         }
-
-        if (botonRestaurar) {
-
-            botonRestaurar.addEventListener(
-                "click",
-                function () {
-
-                    campoLambda.value =
-                        botonRestaurar.dataset.lambda;
-
-                    calcularPoisson();
-
-                }
-            );
-
-        }
-
-
-        // MOSTRAR SECCION INICIAL
-
-        const seccionInicial =
-            location.hash.substring(1) || "resumen";
-
-        mostrarSeccion(seccionInicial);
 
     </script>
-
 }

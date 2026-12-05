@@ -4,104 +4,163 @@
     ViewData["Title"] = "Iniciar sesión";
 }
 
-<div class="container mt-5">
-    <div class="row justify-content-center">
-        <div class="col-md-5">
+<div class="zizu-login">
 
-            <div class="card shadow">
+    <div class="card">
 
-                <div class="card-header bg-dark text-white text-center">
-                    <h3>Proyecto Sizu</h3>
-                    <p class="mb-0">Inicio de sesión</p>
+        <!-- ENCABEZADO -->
+
+        <div class="card-header text-center p-4">
+
+            <div class="zizu-login-logo">
+
+                <i class="bi bi-building"></i>
+
+            </div>
+
+            <h2 class="h3 mb-2">
+                Gimnasio ZIZU
+            </h2>
+
+            <p class="mb-0">
+
+                Sistema de gestión administrativa
+
+            </p>
+
+        </div>
+
+        <!-- FORMULARIO -->
+
+        <div class="card-body p-4">
+
+            <h3 class="h5">
+                Iniciar sesión
+            </h3>
+
+            <p class="text-muted small mb-4">
+
+                Ingresa tus credenciales para acceder al sistema.
+
+            </p>
+
+            <form asp-controller="Login"
+                  asp-action="Index"
+                  method="post">
+
+                @Html.AntiForgeryToken()
+
+                <div asp-validation-summary="ModelOnly"
+                     class="text-danger mb-3">
                 </div>
 
-                <div class="card-body p-4">
+                <!-- CORREO ELECTRÓNICO -->
 
-                    <form asp-controller="Login"
-                          asp-action="Index"
-                          method="post">
+                <div class="mb-3">
 
-                        @Html.AntiForgeryToken()
+                    <label asp-for="Email"
+                           class="form-label">
 
-                        <div asp-validation-summary="ModelOnly"
-                             class="text-danger mb-3">
-                        </div>
+                        Correo electrónico
 
-                        <!-- CORREO ELECTRONICO -->
+                    </label>
 
-                        <div class="mb-3">
+                    <div class="input-group">
 
-                            <label asp-for="Email"
-                                   class="form-label">
-                                Correo electrónico
-                            </label>
+                        <span class="input-group-text">
 
-                            <input asp-for="Email"
-                                   class="form-control"
-                                   autocomplete="username"
-                                   placeholder="Ingrese su correo" />
+                            <i class="bi bi-envelope"></i>
 
-                            <span asp-validation-for="Email"
-                                  class="text-danger">
-                            </span>
+                        </span>
 
-                        </div>
+                        <input asp-for="Email"
+                               class="form-control"
+                               autocomplete="username"
+                               placeholder="Ingrese su correo" />
 
-                        <!-- CONTRASEÑA -->
+                    </div>
 
-                        <div class="mb-3">
+                    <span asp-validation-for="Email"
+                          class="text-danger">
+                    </span>
 
-                            <label asp-for="Password"
-                                   class="form-label">
-                                Contraseña
-                            </label>
+                </div>
 
-                            <div class="input-group">
+                <!-- CONTRASEÑA -->
 
-                                <input asp-for="Password"
-                                       type="password"
-                                       id="passwordInput"
-                                       class="form-control"
-                                       autocomplete="current-password"
-                                       placeholder="Ingrese su contraseña" />
+                <div class="mb-4">
 
-                                <button type="button"
-                                        class="btn btn-outline-secondary"
-                                        id="togglePassword"
-                                        title="Mostrar contraseña"
-                                        aria-label="Mostrar contraseña"
-                                        aria-controls="passwordInput">
+                    <label asp-for="Password"
+                           class="form-label">
 
-                                    <i class="bi bi-eye"
-                                       id="passwordIcon"
-                                       aria-hidden="true"></i>
+                        Contraseña
 
-                                </button>
+                    </label>
 
-                            </div>
+                    <div class="input-group">
 
-                            <span asp-validation-for="Password"
-                                  class="text-danger">
-                            </span>
+                        <span class="input-group-text">
 
-                        </div>
+                            <i class="bi bi-lock"></i>
 
-                        <!-- BOTON INICIAR SESION -->
+                        </span>
 
-                        <button type="submit"
-                                class="btn btn-primary w-100">
+                        <input asp-for="Password"
+                               type="password"
+                               id="passwordInput"
+                               class="form-control"
+                               autocomplete="current-password"
+                               placeholder="Ingrese su contraseña" />
 
-                            Iniciar sesión
+                        <button type="button"
+                                class="btn btn-outline-secondary"
+                                id="togglePassword"
+                                aria-label="Mostrar contraseña"
+                                aria-controls="passwordInput"
+                                title="Mostrar contraseña">
+
+                            <i class="bi bi-eye"
+                               id="passwordIcon"
+                               aria-hidden="true">
+                            </i>
 
                         </button>
 
-                    </form>
+                    </div>
+
+                    <span asp-validation-for="Password"
+                          class="text-danger">
+                    </span>
 
                 </div>
+
+                <!-- BOTÓN -->
+
+                <button type="submit"
+                        class="btn btn-primary w-100">
+
+                    <i class="bi bi-box-arrow-in-right"></i>
+
+                    Iniciar sesión
+
+                </button>
+
+            </form>
+
+            <hr class="my-4" />
+
+            <div class="text-center text-muted small">
+
+                <i class="bi bi-shield-lock"></i>
+
+                Acceso exclusivo para personal autorizado
+
             </div>
 
         </div>
+
     </div>
+
 </div>
 
 @section Scripts {
@@ -109,6 +168,8 @@
     <partial name="_ValidationScriptsPartial" />
 
     <script>
+
+        // Elementos del formulario
 
         const passwordInput =
             document.getElementById("passwordInput");
@@ -119,36 +180,33 @@
         const passwordIcon =
             document.getElementById("passwordIcon");
 
+
+        // Mostrar u ocultar la contraseña
+
         togglePassword.addEventListener("click", function () {
 
-            const estaOculta =
+            const mostrar =
                 passwordInput.type === "password";
 
-            if (estaOculta) {
+            passwordInput.type =
+                mostrar ? "text" : "password";
 
-                passwordInput.type = "text";
+            passwordIcon.className =
+                mostrar
+                    ? "bi bi-eye-slash"
+                    : "bi bi-eye";
 
-                passwordIcon.classList.remove("bi-eye");
-                passwordIcon.classList.add("bi-eye-slash");
+            const descripcion =
+                mostrar
+                    ? "Ocultar contraseña"
+                    : "Mostrar contraseña";
 
-                togglePassword.title = "Ocultar contraseña";
+            togglePassword.title = descripcion;
 
-                togglePassword.setAttribute(
-                    "aria-label", "Ocultar contraseña");
-
-            } else {
-
-                passwordInput.type = "password";
-
-                passwordIcon.classList.remove("bi-eye-slash");
-                passwordIcon.classList.add("bi-eye");
-
-                togglePassword.title = "Mostrar contraseña";
-
-                togglePassword.setAttribute(
-                    "aria-label", "Mostrar contraseña");
-
-            }
+            togglePassword.setAttribute(
+                "aria-label",
+                descripcion
+            );
 
         });
 

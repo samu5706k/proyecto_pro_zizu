@@ -1,31 +1,672 @@
+/* ==========================================
+   GIMNASIO ZIZU - DISEÑO GENERAL
+   ========================================== */
+
+:root {
+    --zizu-oscuro: #14253d;
+    --zizu-azul: #275a8e;
+    --zizu-claro: #3678bd;
+    --zizu-fondo: #f1f5f9;
+    --zizu-texto: #263449;
+    --zizu-borde: #e5eaf0;
+    --zizu-verde: #198754;
+    --zizu-sombra: 0 4px 15px rgba(20, 40, 70, .06);
+}
+
+/* ==========================================
+   CONFIGURACIÓN GENERAL
+   ========================================== */
+
 html {
-  font-size: 14px;
-}
-
-@media (min-width: 768px) {
-  html {
-    font-size: 16px;
-  }
-}
-
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
-}
-
-html {
-  position: relative;
-  min-height: 100%;
+    font-size: 14px;
+    min-height: 100%;
 }
 
 body {
-  margin-bottom: 60px;
+    background: var(--zizu-fondo);
+    color: var(--zizu-texto);
+    font-family: "Segoe UI", Arial, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    margin: 0;
 }
 
-.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
-  color: var(--bs-secondary-color);
-  text-align: end;
+body > .container {
+    flex: 1;
+    width: 100%;
+    max-width: 1550px;
+    padding: 24px;
 }
 
-.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
-  text-align: start;
+main {
+    min-width: 0;
+}
+
+h1, h2, h3, h4, h5 {
+    font-weight: 600;
+}
+
+a {
+    text-decoration: none;
+}
+
+/* ==========================================
+   MENÚ DE NAVEGACIÓN
+   ========================================== */
+
+header .navbar {
+    background: linear-gradient(
+        120deg,
+        #14253d,
+        #275a8e
+    ) !important;
+
+    padding: 14px 18px;
+
+    border: none !important;
+
+    box-shadow: 0 4px 18px rgba(20, 37, 61, .18);
+}
+
+header .navbar-brand {
+    color: white !important;
+    font-size: 1.25rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+header .navbar-brand i {
+    margin-right: 5px;
+}
+
+header .navbar-nav {
+    flex-wrap: wrap;
+    gap: 3px;
+}
+
+header .navbar .nav-link {
+    color: #e2eaf4 !important;
+    font-size: .88rem;
+    font-weight: 500;
+    padding: 10px;
+    border-radius: 8px;
+    transition: background .2s, color .2s;
+}
+
+header .navbar .nav-link:hover {
+    background: rgba(255, 255, 255, .14);
+    color: white !important;
+}
+
+header .navbar .nav-link i {
+    margin-right: 3px;
+}
+
+header .navbar-toggler {
+    border-color: rgba(255, 255, 255, .5);
+}
+
+header .navbar-toggler-icon {
+    filter: brightness(0) invert(1);
+}
+
+header .navbar .btn-outline-dark {
+    color: white;
+    border-color: rgba(255, 255, 255, .5);
+}
+
+header .navbar .btn-outline-dark:hover {
+    background: rgba(255, 255, 255, .15);
+    color: white;
+}
+
+.dropdown-menu {
+    border: 1px solid var(--zizu-borde);
+    border-radius: 12px;
+    padding: 8px;
+    box-shadow: var(--zizu-sombra);
+}
+
+.dropdown-item {
+    padding: 10px 14px;
+    border-radius: 7px;
+}
+
+.dropdown-item:hover {
+    background: #eaf1f9;
+}
+
+/* ==========================================
+   ENCABEZADOS DE LOS MÓDULOS
+   ========================================== */
+
+main > h2,
+main > h1,
+main > .d-flex:has(> h2),
+main > .d-flex:has(> div > h2),
+.zizu-encabezado-general {
+
+    background: linear-gradient(
+        120deg,
+        #14253d,
+        #275a8e
+    );
+
+    color: white;
+    padding: 25px;
+    border-radius: 18px;
+    margin-bottom: 24px !important;
+    box-shadow: var(--zizu-sombra);
+}
+
+main > .d-flex:has(> h2),
+main > .d-flex:has(> div > h2) {
+    flex-wrap: wrap;
+    gap: 14px;
+}
+
+main > .d-flex > h2,
+main > .d-flex > div > h2 {
+    color: white;
+    margin: 0;
+    font-size: 1.55rem;
+}
+
+main > .d-flex:has(> div > h2) .text-muted {
+    color: #dce7f3 !important;
+}
+
+main > .d-flex:has(> h2) .btn-primary,
+main > .d-flex:has(> h2) .btn-outline-primary,
+main > .d-flex:has(> div > h2) .btn-primary,
+main > .d-flex:has(> div > h2) .btn-outline-primary {
+    background: white;
+    color: var(--zizu-azul);
+    border-color: white;
+}
+
+main > h2.text-danger {
+    background: linear-gradient(120deg, #842029, #b02a37);
+    color: white !important;
+}
+
+/* ==========================================
+   TARJETAS Y CONTENEDORES
+   ========================================== */
+
+main .card,
+.tarjeta {
+    background: white;
+    border: 1px solid var(--zizu-borde);
+    border-radius: 15px;
+    box-shadow: var(--zizu-sombra) !important;
+}
+
+main .card-body {
+    padding: 23px;
+}
+
+main .card-header {
+    background: linear-gradient(
+        120deg,
+        #14253d,
+        #275a8e
+    ) !important;
+
+    color: white;
+    padding: 20px;
+    border: none;
+    border-radius: 14px 14px 0 0 !important;
+}
+
+main .card-header h3,
+main .card-header h4 {
+    margin-bottom: 5px;
+    color: white;
+}
+
+/* ==========================================
+   TABLAS
+   ========================================== */
+
+.table-responsive {
+    border-radius: 10px;
+}
+
+.table {
+    color: var(--zizu-texto);
+    vertical-align: middle;
+    margin-bottom: 0;
+}
+
+.table > thead > tr > th {
+    background: #eaf1f9;
+    color: #193e68;
+    font-size: .85rem;
+    font-weight: 700;
+    padding: 15px;
+    border-bottom: 2px solid #d9e4f0;
+    white-space: nowrap;
+}
+
+.table > tbody > tr > td {
+    padding: 14px 15px;
+    border-bottom: 1px solid #edf1f5;
+}
+
+.table-hover > tbody > tr:hover > * {
+    --bs-table-accent-bg: #f0f5fb;
+    background-color: #f0f5fb;
+}
+
+.table > tbody > tr:last-child > td {
+    border-bottom: none;
+}
+
+.table > tfoot > tr > td {
+    background: #eaf1f9;
+    padding: 14px;
+}
+
+/* ==========================================
+   BOTONES
+   ========================================== */
+
+body .btn {
+    border-radius: 9px;
+    font-weight: 500;
+    padding: 9px 16px;
+    transition: background .2s, transform .2s;
+}
+
+body .btn:hover {
+    transform: translateY(-1px);
+}
+
+body .btn:active {
+    transform: translateY(0);
+}
+
+body .btn-sm {
+    font-size: .8rem;
+    padding: 6px 10px;
+}
+
+body .btn-primary {
+    background: #275a8e;
+    border-color: #275a8e;
+    color: white;
+}
+
+body .btn-primary:hover {
+    background: #193e68;
+    border-color: #193e68;
+    color: white;
+}
+
+body .btn-dark {
+    background: #14253d;
+    border-color: #14253d;
+}
+
+body .btn-info {
+    background: #e1edf9;
+    border-color: #d6e6f5;
+    color: #193e68;
+}
+
+body .btn-info:hover {
+    background: #c9dff5;
+    color: #193e68;
+}
+
+body .btn-danger {
+    background: #dc3545;
+    border-color: #dc3545;
+}
+
+body .btn-danger:hover {
+    background: #b02a37;
+    border-color: #b02a37;
+}
+
+body .btn-secondary {
+    background: #64748b;
+    border-color: #64748b;
+}
+
+body .btn-outline-primary {
+    color: #275a8e;
+    border-color: #275a8e;
+}
+
+body .btn-outline-primary:hover {
+    color: white;
+    background: #275a8e;
+    border-color: #275a8e;
+}
+
+body .btn i {
+    margin-right: 3px;
+}
+
+/* ==========================================
+   FORMULARIOS Y BUSCADORES
+   ========================================== */
+
+.form-label {
+    color: #34465e;
+    font-size: .9rem;
+    font-weight: 600;
+    margin-bottom: 7px;
+}
+
+.form-control,
+.form-select {
+    background-color: #fff;
+    border: 1px solid #d9e2ec;
+    border-radius: 9px;
+    padding: 10px 13px;
+    color: var(--zizu-texto);
+    min-height: 42px;
+}
+
+.form-control::placeholder {
+    color: #8492a6;
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: #3678bd;
+    box-shadow: 0 0 0 3px rgba(54, 120, 189, .13);
+}
+
+.form-control:disabled,
+.form-select:disabled {
+    background: #eef2f6;
+}
+
+.form-check-input:checked {
+    background-color: #275a8e;
+    border-color: #275a8e;
+}
+
+.form-check-input:focus,
+.btn:focus-visible {
+    box-shadow: 0 0 0 3px rgba(54, 120, 189, .25);
+}
+
+.field-validation-error {
+    font-size: .85rem;
+}
+
+.input-validation-error {
+    border-color: #dc3545;
+}
+
+/* ==========================================
+   ESTADOS Y ETIQUETAS
+   ========================================== */
+
+.badge {
+    border-radius: 7px;
+    padding: 7px 10px;
+    font-size: .75rem;
+    font-weight: 600;
+}
+
+.badge.bg-success {
+    background: #dff4e8 !important;
+    color: #146c43;
+}
+
+.badge.bg-danger {
+    background: #fce4e7 !important;
+    color: #b02a37;
+}
+
+.badge.bg-secondary {
+    background: #e5eaf0 !important;
+    color: #475569;
+}
+
+.badge.bg-warning {
+    background: #fff0c4 !important;
+    color: #795600 !important;
+}
+
+/* ==========================================
+   MENSAJES DEL SISTEMA
+   ========================================== */
+
+.alert {
+    border-radius: 12px;
+    padding: 15px 18px;
+}
+
+.alert-success {
+    border-color: #b5dfc7;
+}
+
+.alert-danger {
+    border-color: #f1bfc4;
+}
+
+.alert-info {
+    background: #eaf1f9;
+    border-color: #d6e6f5;
+    color: #193e68;
+}
+
+/* ==========================================
+   VISTAS DE DETALLES
+   ========================================== */
+
+dl.row dt {
+    color: #193e68;
+    font-weight: 600;
+    padding-top: 12px;
+    padding-bottom: 12px;
+}
+
+dl.row dd {
+    padding-top: 12px;
+    padding-bottom: 12px;
+    margin-bottom: 0;
+    border-bottom: 1px solid #edf1f5;
+}
+
+/* ==========================================
+   PÁGINA PRINCIPAL
+   ========================================== */
+
+.zizu-inicio-hero {
+    background: linear-gradient(
+        120deg,
+        #14253d,
+        #275a8e
+    );
+
+    color: white;
+    padding: 40px;
+    border-radius: 20px;
+    box-shadow: var(--zizu-sombra);
+    margin-bottom: 30px;
+}
+
+.zizu-inicio-hero h1 {
+    font-size: 2rem;
+    margin-bottom: 12px;
+}
+
+.zizu-inicio-hero p {
+    color: #dce7f3;
+    margin-bottom: 0;
+}
+
+.zizu-modulo {
+    background: white;
+    border: 1px solid var(--zizu-borde);
+    border-top: 4px solid var(--zizu-azul);
+    border-radius: 15px;
+    padding: 24px;
+    box-shadow: var(--zizu-sombra);
+    transition: transform .2s, box-shadow .2s;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.zizu-modulo:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 9px 24px rgba(20, 40, 70, .12);
+}
+
+.zizu-modulo-icono {
+    background: #eaf1f9;
+    color: var(--zizu-azul);
+    width: 54px;
+    height: 54px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 25px;
+    border-radius: 13px;
+    margin-bottom: 18px;
+}
+
+.zizu-modulo h3 {
+    color: #193e68;
+    font-size: 1.2rem;
+}
+
+.zizu-modulo p {
+    color: #64748b;
+    font-size: .95rem;
+    flex: 1;
+}
+
+/* ==========================================
+   INICIO DE SESIÓN
+   ========================================== */
+
+.zizu-login {
+    max-width: 460px;
+    margin: 35px auto;
+}
+
+.zizu-login-logo {
+    width: 70px;
+    height: 70px;
+    margin: 0 auto 14px;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, .15);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+}
+
+/* ==========================================
+   PIE DE PÁGINA
+   ========================================== */
+
+body footer.footer {
+    position: static;
+    margin-top: auto;
+    background: white;
+    border-top: 1px solid var(--zizu-borde) !important;
+    padding: 18px 0;
+    line-height: 1.5;
+    white-space: normal;
+    font-size: .85rem;
+}
+
+/* ==========================================
+   DISEÑO RESPONSIVO
+   ========================================== */
+
+@media (min-width: 768px) {
+    html {
+        font-size: 16px;
+    }
+}
+
+@media (max-width: 767px) {
+
+    body > .container {
+        padding: 14px;
+    }
+
+    main .card-body {
+        padding: 16px;
+    }
+
+    .zizu-inicio-hero {
+        padding: 24px;
+    }
+
+    .zizu-inicio-hero h1 {
+        font-size: 1.5rem;
+    }
+
+    main > h2,
+    main > .d-flex:has(> h2),
+    main > .d-flex:has(> div > h2) {
+        padding: 18px;
+    }
+
+    main .card form.d-flex {
+        flex-wrap: wrap;
+    }
+
+    header .navbar .dropdown {
+        margin-top: 12px;
+    }
+}
+
+/* ==========================================
+   CORRECCIÓN DEL PIE DE PÁGINA
+   ========================================== */
+
+html {
+    position: static !important;
+    height: auto !important;
+    min-height: 100%;
+}
+
+body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    height: auto !important;
+    margin-bottom: 0 !important;
+}
+
+body > .container,
+body > .container-fluid {
+    flex: 1 0 auto;
+}
+
+main {
+    position: relative;
+    height: auto;
+    padding-bottom: 30px;
+}
+
+footer.footer {
+    position: static !important;
+    bottom: auto !important;
+    left: auto !important;
+    right: auto !important;
+    width: 100%;
+    height: auto !important;
+    flex-shrink: 0;
+    margin-top: auto;
+    padding: 20px 0;
+    background: #ffffff;
+    line-height: 1.5 !important;
+    border-top: 1px solid #e5eaf0;
+    text-align: center;
 }

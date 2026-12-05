@@ -2,74 +2,44 @@ namespace gimnasio.Models;
 
 public class EstadisticasViewModel
 {
-    public string Periodo { get; set; } = "mes";
-
     public DateTime Desde { get; set; }
-
     public DateTime Hasta { get; set; }
 
-    public DateTime Hoy { get; set; }
+    public int TotalClientes { get; set; }
+    public int ClientesActivos { get; set; }
 
-    public string? Mensaje { get; set; }
+    public int ClientesInactivos => TotalClientes - ClientesActivos;
 
-    public List<EstadisticaSeccion> Secciones { get; set; }
-        = new();
+    public long TotalPagos { get; set; }
+    public decimal Ingresos { get; set; }
 
-    // DISTRIBUCION DE POISSON
+    public bool PuedeVerIngresos { get; set; }
 
-    public double? LambdaPoisson { get; set; }
+    public List<ResumenMes> Meses { get; set; } = new();
+    public List<FrecuenciaPago> Metodos { get; set; } = new();
 
-    public long InscripcionesPoisson { get; set; }
-
-    public int DiasPoisson { get; set; }
-
+    // Variables para la distribución de Poisson
     public DateTime? InicioPoisson { get; set; }
+    public long InscripcionesPoisson { get; set; }
+    public int DiasPoisson { get; set; }
+    public double? LambdaPoisson { get; set; }
+    public int K { get; set; } = 2;
+    public double? Probabilidad { get; set; }
 }
 
-public class EstadisticaSeccion
+public class ResumenMes
 {
-    public string Id { get; set; } = "";
-
-    public string Titulo { get; set; } = "";
-
-    public string Icono { get; set; } = "";
-
-    public string Descripcion { get; set; } = "";
-
-    public List<EstadisticaTarjeta> Tarjetas { get; set; }
-        = new();
-
-    public List<EstadisticaGrafica> Graficas { get; set; }
-        = new();
+    public DateTime Fecha { get; set; }
+    public long Inscripciones { get; set; }
+    public decimal Ingresos { get; set; }
 }
 
-public record EstadisticaTarjeta(
-    string Titulo,
-    string Valor,
-    string Icono,
-    string Color,
-    string Detalle = ""
-);
-
-public record EstadisticaSerie(
-    string Nombre,
-    decimal[] Valores
-);
-
-public record EstadisticaGrafica(
-    string Titulo,
-    string Tipo,
-    string[] Etiquetas,
-    List<EstadisticaSerie> Series,
-    string Unidad = "",
-    string Descripcion = ""
-);
-
-// Compatibilidad con el modelo anterior
-
-public class EstadisticaItem
+public class FrecuenciaPago
 {
-    public string Nombre { get; set; } = "";
+    public string Metodo { get; set; } = "";
+    public long Cantidad { get; set; }
 
-    public int Cantidad { get; set; }
+    public double FrecuenciaRelativa { get; set; }
+
+    public double Porcentaje => FrecuenciaRelativa * 100;
 }
