@@ -1,3 +1,6 @@
+-- NOTA: despues de ejecutar este archivo, ejecutar tambien
+-- procedimientos.sql (procedimientos almacenados que usa la aplicacion).
+
 CREATE DATABASE IF NOT EXISTS gimnasio_db
 CHARACTER SET utf8mb4
 COLLATE utf8mb4_unicode_ci;
@@ -66,6 +69,7 @@ CREATE TABLE IF NOT EXISTS gimnasio_db.credenciales_admin (
     AdministradorId INT NOT NULL UNIQUE,
     PasswordHash VARCHAR(255) NOT NULL,
     FechaCreacion DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    VersionSesion INT NOT NULL DEFAULT 1,
     CONSTRAINT fk_credenciales_admin
         FOREIGN KEY (AdministradorId)
         REFERENCES administradores(Id)
@@ -299,6 +303,38 @@ VALUES
     NEW.Id,
     NEW.FechaRegistro
 );
+
+-- TRIGGER: ACTUALIZAR LA FECHA DE INSCRIPCION DE UN CLIENTE
+
+DROP TRIGGER IF EXISTS tr_cliente_actualizar;
+
+CREATE TRIGGER tr_cliente_actualizar
+AFTER UPDATE ON clientes
+FOR EACH ROW
+
+INSERT INTO estadisticas_clientes
+(
+    ClienteId,
+    FechaRegistro
+)
+VALUES
+(
+    NEW.Id,
+    NEW.FechaRegistro
+)
+ON DUPLICATE KEY UPDATE
+    FechaRegistro = NEW.FechaRegistro;
+
+-- TRIGGER: QUITAR DE LAS ESTADISTICAS UN CLIENTE ELIMINADO
+
+DROP TRIGGER IF EXISTS tr_cliente_eliminar;
+
+CREATE TRIGGER tr_cliente_eliminar
+AFTER DELETE ON clientes
+FOR EACH ROW
+
+DELETE FROM estadisticas_clientes
+WHERE ClienteId = OLD.Id;
 
 INSERT INTO gimnasio_db.administradores (Nombre, Apellido, Ci, Telefono, Email, Cargo, NivelAcceso, Activo)
 VALUES ('Limber', 'Jhon', '62591006', '77777777', 'limber@gmail.com', 'Administrador', 'Completo', 1);
